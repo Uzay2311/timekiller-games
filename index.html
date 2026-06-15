@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TimeKiller Games</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f0f1a;
+      color: #e0e0ff;
+      min-height: 100vh;
+    }
+    header {
+      text-align: center;
+      padding: 40px 20px 20px;
+      background: linear-gradient(135deg, #1a1a3e 0%, #0f0f1a 100%);
+      border-bottom: 1px solid #2a2a5a;
+    }
+    header h1 {
+      font-size: 2.8rem;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: 2px;
+    }
+    header p { color: #888; margin-top: 8px; font-size: 1rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+      max-width: 1100px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+    .card {
+      background: #1a1a2e;
+      border: 1px solid #2a2a5a;
+      border-radius: 16px;
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform .2s, border-color .2s, box-shadow .2s;
+    }
+    .card:hover {
+      transform: translateY(-6px);
+      border-color: #a78bfa;
+      box-shadow: 0 8px 32px rgba(167,139,250,.25);
+    }
+    .card .icon { font-size: 2.8rem; margin-bottom: 12px; }
+    .card h2 { font-size: 1.1rem; color: #c4c4ff; margin-bottom: 6px; }
+    .card p { font-size: .82rem; color: #666; }
+
+    /* MODAL */
+    #modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.85);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    #modal-overlay.active { display: flex; }
+    #modal {
+      background: #12122a;
+      border: 1px solid #3a3a7a;
+      border-radius: 20px;
+      padding: 24px;
+      width: 95vw;
+      max-width: 640px;
+      max-height: 92vh;
+      overflow-y: auto;
+      position: relative;
+    }
+    #modal-title {
+      font-size: 1.4rem;
+      color: #a78bfa;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    #close-btn {
+      position: absolute;
+      top: 14px; right: 18px;
+      background: none;
+      border: none;
+      color: #888;
+      font-size: 1.6rem;
+      cursor: pointer;
+    }
+    #close-btn:hover { color: #fff; }
+    #game-container { min-height: 320px; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>TimeKiller Games</h1>
+  <p>10 games to pass the time</p>
+</header>
+
+<div class="grid">
+  <div class="card" onclick="openGame('snake')">
+    <div class="icon">🐍</div>
+    <h2>Snake</h2>
+    <p>Classic snake — eat, grow, survive</p>
+  </div>
+  <div class="card" onclick="openGame('ttt')">
+    <div class="icon">⭕</div>
+    <h2>Tic-Tac-Toe</h2>
+    <p>Beat the AI in 3-in-a-row</p>
+  </div>
+  <div class="card" onclick="openGame('memory')">
+    <div class="icon">🃏</div>
+    <h2>Memory Match</h2>
+    <p>Flip and match pairs of cards</p>
+  </div>
+  <div class="card" onclick="openGame('whack')">
+    <div class="icon">🔨</div>
+    <h2>Whack-a-Mole</h2>
+    <p>Tap the moles before they hide!</p>
+  </div>
+  <div class="card" onclick="openGame('2048')">
+    <div class="icon">🔢</div>
+    <h2>2048</h2>
+    <p>Slide tiles to reach 2048</p>
+  </div>
+  <div class="card" onclick="openGame('breakout')">
+    <div class="icon">🧱</div>
+    <h2>Breakout</h2>
+    <p>Bounce the ball, clear the bricks</p>
+  </div>
+  <div class="card" onclick="openGame('typing')">
+    <div class="icon">⌨️</div>
+    <h2>Typing Rush</h2>
+    <p>Test your words-per-minute speed</p>
+  </div>
+  <div class="card" onclick="openGame('rps')">
+    <div class="icon">✊</div>
+    <h2>Rock Paper Scissors</h2>
+    <p>Best of 5 against the computer</p>
+  </div>
+  <div class="card" onclick="openGame('guess')">
+    <div class="icon">🎯</div>
+    <h2>Number Guess</h2>
+    <p>Guess the number in 7 tries</p>
+  </div>
+  <div class="card" onclick="openGame('reaction')">
+    <div class="icon">⚡</div>
+    <h2>Reaction Time</h2>
+    <p>How fast can you click?</p>
+  </div>
+</div>
+
+<div id="modal-overlay">
+  <div id="modal">
+    <button id="close-btn" onclick="closeGame()">✕</button>
+    <div id="modal-title"></div>
+    <div id="game-container"></div>
+  </div>
+</div>
+
+<script src="games.js"></script>
+</body>
+</html>
