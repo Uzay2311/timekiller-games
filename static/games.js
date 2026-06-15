@@ -10,7 +10,8 @@ function openGame(id) {
     snake:'🐍 Snake', ttt:'⭕ Tic-Tac-Toe', memory:'🃏 Memory Match',
     whack:'🔨 Whack-a-Mole', '2048':'🔢 2048', breakout:'🧱 Breakout',
     typing:'⌨️ Typing Rush', rps:'✊ Rock Paper Scissors',
-    guess:'🎯 Number Guess', reaction:'⚡ Reaction Time'
+    guess:'🎯 Number Guess', reaction:'⚡ Reaction Time',
+    flappy:'🐦 Flappy Bird', minesweeper:'💣 Minesweeper'
   };
   document.getElementById('modal-title').textContent = titles[id] || id;
   games[id](gc);
@@ -531,4 +532,201 @@ games.reaction = (gc) => {
     document.getElementById('rt-results').innerHTML='';
   };
   activeCleanup=()=>clearTimeout(timeout);
+};
+
+// ── 11. FLAPPY BIRD ──────────────────────────────────────────────────────────
+games.flappy = (gc) => {
+  gc.innerHTML=`
+    <div class="g-score" id="fl-score">Score: 0</div>
+    <canvas id="fl-canvas" width="360" height="480" style="display:block;margin:0 auto;border:2px solid #3a3a7a;border-radius:8px;background:#1a2a4a;cursor:pointer;"></canvas>
+    <div class="g-info">Click or Space to flap</div>`;
+  const canvas=document.getElementById('fl-canvas');
+  const ctx=canvas.getContext('2d');
+  const W=360,H=480,GAP=130,PIPE_W=48,SPEED=2.4,GRAV=0.35,FLAP=-7;
+  let bird,pipes,score,raf,state='idle';
+
+  function init(){
+    bird={x:80,y:H/2,vy:0,r:14};
+    pipes=[];score=0;
+    document.getElementById('fl-score').textContent='Score: 0';
+    state='running';
+    addPipe();
+  }
+
+  function addPipe(){
+    const top=60+Math.random()*(H-GAP-120);
+    pipes.push({x:W,top,bottom:top+GAP,scored:false});
+  }
+
+  function flap(){
+    if(state==='idle'){init();return;}
+    if(state==='dead'){init();return;}
+    bird.vy=FLAP;
+  }
+
+  canvas.onclick=flap;
+  const onKey=e=>{if(e.code==='Space'){flap();e.preventDefault();}};
+  document.addEventListener('keydown',onKey);
+  activeCleanup=()=>{cancelAnimationFrame(raf);document.removeEventListener('keydown',onKey);};
+
+  function draw(){
+    // sky
+    ctx.fillStyle='#1a2a4a';ctx.fillRect(0,0,W,H);
+    // pipes
+    pipes.forEach(p=>{
+      ctx.fillStyle='#22c55e';
+      ctx.fillRect(p.x,0,PIPE_W,p.top);
+      ctx.fillRect(p.x,p.bottom,PIPE_W,H-p.bottom);
+      ctx.fillStyle='#16a34a';
+      ctx.fillRect(p.x-4,p.top-18,PIPE_W+8,18);
+      ctx.fillRect(p.x-4,p.bottom,PIPE_W+8,18);
+    });
+    // bird
+    ctx.save();ctx.translate(bird.x,bird.y);
+    ctx.rotate(Math.min(Math.max(bird.vy*0.05,-0.4),0.6));
+    ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,0,bird.r,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#f97316';ctx.fillRect(bird.r-4,-4,10,8);
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(5,-5,4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#1a1a1a';ctx.beginPath();ctx.arc(6,-5,2,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    // ground
+    ctx.fillStyle='#92400e';ctx.fillRect(0,H-20,W,20);
+    ctx.fillStyle='#78350f';ctx.fillRect(0,H-20,W,4);
+
+    if(state==='idle'){
+      ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#facc15';ctx.font='bold 26px sans-serif';ctx.textAlign='center';
+      ctx.fillText('Click to Start',W/2,H/2);
+    }
+    if(state==='dead'){
+      ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#f87171';ctx.font='bold 26px sans-serif';ctx.textAlign='center';
+      ctx.fillText('Game Over',W/2,H/2-16);
+      ctx.fillStyle='#a78bfa';ctx.font='18px sans-serif';
+      ctx.fillText('Score: '+score,W/2,H/2+18);
+      ctx.fillStyle='#888';ctx.font='14px sans-serif';
+      ctx.fillText('Click to restart',W/2,H/2+46);
+    }
+  }
+
+  function tick(){
+    if(state==='running'){
+      bird.vy+=GRAV;bird.y+=bird.vy;
+      pipes.forEach(p=>{p.x-=SPEED;});
+      if(!pipes.length||pipes[pipes.length-1].x<W-200)addPipe();
+      pipes=pipes.filter(p=>p.x>-PIPE_W);
+      pipes.forEach(p=>{
+        if(!p.scored&&p.x+PIPE_W<bird.x){p.scored=true;score++;document.getElementById('fl-score').textContent='Score: '+score;}
+        if(bird.x+bird.r>p.x&&bird.x-bird.r<p.x+PIPE_W&&(bird.y-bird.r<p.top||bird.y+bird.r>p.bottom))state='dead';
+      });
+      if(bird.y+bird.r>H-20||bird.y-bird.r<0)state='dead';
+    }
+    draw();
+    raf=requestAnimationFrame(tick);
+  }
+
+  draw();
+  raf=requestAnimationFrame(tick);
+};
+
+// ── 12. MINESWEEPER ──────────────────────────────────────────────────────────
+games.minesweeper = (gc) => {
+  const ROWS=10,COLS=10,MINES=15;
+  let board,revealed,flagged,gameOver,firstClick,mineCount;
+
+  gc.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding:0 4px;">
+      <span class="g-score" style="margin:0;" id="ms-mines">💣 ${MINES}</span>
+      <button class="g-btn" id="ms-reset" style="padding:6px 14px;">New Game</button>
+      <span class="g-score" style="margin:0;" id="ms-status">🙂</span>
+    </div>
+    <div id="ms-grid" style="display:grid;grid-template-columns:repeat(${COLS},32px);gap:2px;justify-content:center;"></div>
+    <div class="g-info">Left click = reveal &nbsp;|&nbsp; Right click = flag</div>`;
+
+  function newGame(){
+    board=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+    revealed=Array.from({length:ROWS},()=>Array(COLS).fill(false));
+    flagged=Array.from({length:ROWS},()=>Array(COLS).fill(false));
+    gameOver=false;firstClick=true;mineCount=MINES;
+    document.getElementById('ms-mines').textContent='💣 '+MINES;
+    document.getElementById('ms-status').textContent='🙂';
+    render();
+  }
+
+  function placeMines(sr,sc){
+    let placed=0;
+    while(placed<MINES){
+      const r=Math.floor(Math.random()*ROWS),c=Math.floor(Math.random()*COLS);
+      if(board[r][c]===-1||(Math.abs(r-sr)<=1&&Math.abs(c-sc)<=1))continue;
+      board[r][c]=-1;placed++;
+    }
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+      if(board[r][c]===-1)continue;
+      let n=0;
+      for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+        const nr=r+dr,nc=c+dc;
+        if(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS&&board[nr][nc]===-1)n++;
+      }
+      board[r][c]=n;
+    }
+  }
+
+  function reveal(r,c){
+    if(r<0||r>=ROWS||c<0||c>=COLS||revealed[r][c]||flagged[r][c])return;
+    revealed[r][c]=true;
+    if(board[r][c]===0)for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)reveal(r+dr,c+dc);
+  }
+
+  function checkWin(){
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)
+      if(board[r][c]!==-1&&!revealed[r][c])return false;
+    return true;
+  }
+
+  const numColors=['','#60a5fa','#4ade80','#f87171','#818cf8','#f97316','#22d3ee','#e879f9','#94a3b8'];
+
+  function render(){
+    const g=document.getElementById('ms-grid');g.innerHTML='';
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+      const cell=document.createElement('div');
+      const R=r,C=c;
+      cell.style.cssText='width:32px;height:32px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;cursor:pointer;user-select:none;transition:.1s;';
+      if(revealed[R][C]){
+        cell.style.background='#0f0f1a';cell.style.border='1px solid #2a2a3a';
+        if(board[R][C]===-1){cell.textContent='💣';cell.style.background='#3a0a0a';}
+        else if(board[R][C]>0){cell.textContent=board[R][C];cell.style.color=numColors[board[R][C]];}
+      } else if(flagged[R][C]){
+        cell.style.background='#2a1a3e';cell.style.border='1px solid #7c3aed';cell.textContent='🚩';
+      } else {
+        cell.style.background='#1a1a3e';cell.style.border='1px solid #3a3a7a';
+        if(!gameOver){
+          cell.onmouseenter=()=>cell.style.background='#2a2a5e';
+          cell.onmouseleave=()=>cell.style.background='#1a1a3e';
+          cell.onclick=()=>{
+            if(gameOver)return;
+            if(firstClick){firstClick=false;placeMines(R,C);}
+            if(board[R][C]===-1){
+              revealed[R][C]=true;gameOver=true;
+              for(let i=0;i<ROWS;i++)for(let j=0;j<COLS;j++)if(board[i][j]===-1)revealed[i][j]=true;
+              document.getElementById('ms-status').textContent='💀';render();return;
+            }
+            reveal(R,C);
+            if(checkWin()){gameOver=true;document.getElementById('ms-status').textContent='🎉';}
+            render();
+          };
+          cell.oncontextmenu=e=>{
+            e.preventDefault();if(gameOver)return;
+            if(!flagged[R][C]&&!revealed[R][C]){flagged[R][C]=true;mineCount--;}
+            else if(flagged[R][C]){flagged[R][C]=false;mineCount++;}
+            document.getElementById('ms-mines').textContent='💣 '+mineCount;
+            render();
+          };
+        }
+      }
+      g.appendChild(cell);
+    }
+  }
+
+  document.getElementById('ms-reset').onclick=newGame;
+  newGame();
 };
