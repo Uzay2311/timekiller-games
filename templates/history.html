@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}World Records & History — SportPulse{% endblock %}
+{% block content %}
+<section class="section">
+  <h1 class="page-title">🏆 World Records & Sports History</h1>
+  <div class="records-grid">
+    {% for r in records %}
+    <div class="record-card">
+      <div class="record-flag">{{ r.flag }}</div>
+      <div class="record-sport">{{ r.sport }}</div>
+      <div class="record-name">{{ r.record }}</div>
+      <div class="record-value">{{ r.value }}</div>
+      <div class="record-holder">{{ r.holder }}</div>
+      <div class="record-year">Set in {{ r.year }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section" style="margin-top:40px;">
+  <h2 class="section-title">💡 Sports Facts & Trivia</h2>
+  <div class="facts-grid">
+    {% for f in facts %}
+    <div class="fact-card">
+      <span class="fact-num">{{ loop.index }}</span>
+      <p>{{ f }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

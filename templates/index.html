@@ -1,175 +1,256 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TimeKiller Games</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: 'Segoe UI', sans-serif;
-      background: #0f0f1a;
-      color: #e0e0ff;
-      min-height: 100vh;
-    }
-    header {
-      text-align: center;
-      padding: 40px 20px 20px;
-      background: linear-gradient(135deg, #1a1a3e 0%, #0f0f1a 100%);
-      border-bottom: 1px solid #2a2a5a;
-    }
-    header h1 {
-      font-size: 2.8rem;
-      background: linear-gradient(90deg, #a78bfa, #60a5fa, #f472b6);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      letter-spacing: 2px;
-    }
-    header p { color: #888; margin-top: 8px; font-size: 1rem; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 20px;
-      max-width: 1100px;
-      margin: 40px auto;
-      padding: 0 20px;
-    }
-    .card {
-      background: #1a1a2e;
-      border: 1px solid #2a2a5a;
-      border-radius: 16px;
-      padding: 28px 20px;
-      text-align: center;
-      cursor: pointer;
-      transition: transform .2s, border-color .2s, box-shadow .2s;
-    }
-    .card:hover {
-      transform: translateY(-6px);
-      border-color: #a78bfa;
-      box-shadow: 0 8px 32px rgba(167,139,250,.25);
-    }
-    .card .icon { font-size: 2.8rem; margin-bottom: 12px; }
-    .card h2 { font-size: 1.1rem; color: #c4c4ff; margin-bottom: 6px; }
-    .card p { font-size: .82rem; color: #666; }
+{% extends 'base.html' %}
+{% block title %}SportPulse — Live Scores, News & Predictions{% endblock %}
+{% block content %}
 
-    /* MODAL */
-    #modal-overlay {
-      display: none;
-      position: fixed; inset: 0;
-      background: rgba(0,0,0,.85);
-      z-index: 100;
-      align-items: center;
-      justify-content: center;
-    }
-    #modal-overlay.active { display: flex; }
-    #modal {
-      background: #12122a;
-      border: 1px solid #3a3a7a;
-      border-radius: 20px;
-      padding: 24px;
-      width: 95vw;
-      max-width: 640px;
-      max-height: 92vh;
-      overflow-y: auto;
-      position: relative;
-    }
-    #modal-title {
-      font-size: 1.4rem;
-      color: #a78bfa;
-      margin-bottom: 16px;
-      text-align: center;
-    }
-    #close-btn {
-      position: absolute;
-      top: 14px; right: 18px;
-      background: none;
-      border: none;
-      color: #888;
-      font-size: 1.6rem;
-      cursor: pointer;
-    }
-    #close-btn:hover { color: #fff; }
-    #game-container { min-height: 320px; }
-  </style>
-</head>
-<body>
-<header>
-  <h1>TimeKiller Games</h1>
-  <p>12 games to pass the time</p>
-</header>
+<!-- Hero: Live Games -->
+<section class="section">
+  <div class="section-header">
+    <h2 class="section-title"><span class="live-dot"></span> Live Now</h2>
+    <a href="/scores" class="see-all">See all scores →</a>
+  </div>
+  <div class="live-grid">
+    {% for g in live %}
+    <div class="game-card {% if g.hot %}hot{% endif %}">
+      <div class="game-card-top">
+        <span class="sport-badge sport-{{ g.sport|lower|replace(' ','') }}">{{ g.sport }}</span>
+        <span class="live-badge"><span class="live-dot-sm"></span> LIVE</span>
+        {% if g.hot %}<span class="hot-badge">🔥 Hot</span>{% endif %}
+      </div>
+      <div class="matchup">
+        <div class="team-row">
+          <span class="team-abbr">{{ g.away_abbr }}</span>
+          <span class="team-name">{{ g.away }}</span>
+          <span class="score {% if g.away_score > g.home_score %}score-winning{% endif %}">{{ g.away_score }}</span>
+        </div>
+        <div class="team-row">
+          <span class="team-abbr">{{ g.home_abbr }}</span>
+          <span class="team-name">{{ g.home }}</span>
+          <span class="score {% if g.home_score > g.away_score %}score-winning{% endif %}">{{ g.home_score }}</span>
+        </div>
+      </div>
+      <div class="game-meta">{{ g.period }} {{ g.clock }} &bull; {{ g.stadium }}</div>
+      <div class="win-prob-wrap">
+        <span class="prob-label">{{ g.away_abbr }} {{ 100 - g.win_prob }}%</span>
+        <div class="win-prob-bar">
+          <div class="win-prob-fill" style="width:{{ 100 - g.win_prob }}%"></div>
+        </div>
+        <span class="prob-label">{{ g.win_prob }}% {{ g.home_abbr }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
 
-<div class="grid">
-  <div class="card" onclick="openGame('whack')">
-    <div class="icon">🔨</div>
-    <h2>Whack-a-Mole</h2>
-    <p>Tap the moles before they hide!</p>
+<!-- Upcoming Games -->
+<section class="section">
+  <div class="section-header">
+    <h2 class="section-title">Upcoming</h2>
+    <a href="/scores" class="see-all">Full schedule →</a>
   </div>
-  <div class="card" onclick="openGame('snake')">
-    <div class="icon">🐍</div>
-    <h2>Snake</h2>
-    <p>Classic snake — eat, grow, survive</p>
+  <div class="upcoming-grid">
+    {% for g in upcoming %}
+    <div class="upcoming-card">
+      <span class="sport-badge sport-{{ g.sport|lower|replace(' ','') }}">{{ g.sport }}</span>
+      <div class="upcoming-teams">{{ g.away_abbr }} <span class="vs">vs</span> {{ g.home_abbr }}</div>
+      <div class="upcoming-names">{{ g.away }} vs {{ g.home }}</div>
+      <div class="upcoming-time">{{ g.time }}</div>
+    </div>
+    {% endfor %}
   </div>
-  <div class="card" onclick="openGame('ttt')">
-    <div class="icon">⭕</div>
-    <h2>Tic-Tac-Toe</h2>
-    <p>Beat the AI in 3-in-a-row</p>
-  </div>
-  <div class="card" onclick="openGame('memory')">
-    <div class="icon">🃏</div>
-    <h2>Memory Match</h2>
-    <p>Flip and match pairs of cards</p>
-  </div>
-  <div class="card" onclick="openGame('2048')">
-    <div class="icon">🔢</div>
-    <h2>2048</h2>
-    <p>Slide tiles to reach 2048</p>
-  </div>
-  <div class="card" onclick="openGame('breakout')">
-    <div class="icon">🧱</div>
-    <h2>Breakout</h2>
-    <p>Bounce the ball, clear the bricks</p>
-  </div>
-  <div class="card" onclick="openGame('typing')">
-    <div class="icon">⌨️</div>
-    <h2>Typing Rush</h2>
-    <p>Test your words-per-minute speed</p>
-  </div>
-  <div class="card" onclick="openGame('rps')">
-    <div class="icon">✊</div>
-    <h2>Rock Paper Scissors</h2>
-    <p>Best of 5 against the computer</p>
-  </div>
-  <div class="card" onclick="openGame('guess')">
-    <div class="icon">🎯</div>
-    <h2>Number Guess</h2>
-    <p>Guess the number in 7 tries</p>
-  </div>
-  <div class="card" onclick="openGame('reaction')">
-    <div class="icon">⚡</div>
-    <h2>Reaction Time</h2>
-    <p>How fast can you click?</p>
-  </div>
-  <div class="card" onclick="openGame('flappy')">
-    <div class="icon">🐦</div>
-    <h2>Flappy Bird</h2>
-    <p>Tap to fly through the pipes</p>
-  </div>
-  <div class="card" onclick="openGame('minesweeper')">
-    <div class="icon">💣</div>
-    <h2>Minesweeper</h2>
-    <p>Clear the minefield without exploding</p>
+</section>
+
+<!-- News + Standings side by side -->
+<div class="two-col">
+  <section class="section">
+    <div class="section-header">
+      <h2 class="section-title">Breaking News</h2>
+      <a href="/news" class="see-all">All news →</a>
+    </div>
+    {% for n in news %}
+    <a href="/news" class="news-card">
+      <div class="news-card-img" style="background:{{ n.img_color }}">
+        <span class="news-sport-badge">{{ n.sport }}</span>
+        {% if n.breaking %}<span class="breaking-badge">BREAKING</span>{% endif %}
+      </div>
+      <div class="news-body">
+        <div class="news-meta">
+          {% if n.trending %}<span class="trending-tag">🔥 Trending</span>{% endif %}
+          <span class="news-time">{{ n.time }}</span>
+        </div>
+        <h3 class="news-title">{{ n.title }}</h3>
+        <p class="news-summary">{{ n.summary }}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </section>
+
+  <div class="side-col">
+    <!-- NFL Standings -->
+    <section class="section">
+      <div class="section-header">
+        <h2 class="section-title">NFL Standings</h2>
+        <a href="/standings" class="see-all">Full table →</a>
+      </div>
+      <table class="standings-table">
+        <thead><tr><th>#</th><th>Team</th><th>W</th><th>L</th><th>PCT</th><th>Streak</th></tr></thead>
+        <tbody>
+          {% for t in standings_nfl %}
+          <tr>
+            <td class="rank">{{ t.rank }}</td>
+            <td class="team-col"><span class="abbr-pill">{{ t.abbr }}</span> {{ t.team }}</td>
+            <td>{{ t.w }}</td><td>{{ t.l }}</td><td>{{ t.pct }}</td>
+            <td class="streak {% if 'W' in t.streak %}win{% else %}loss{% endif %}">{{ t.streak }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <!-- NBA Standings -->
+    <section class="section" style="margin-top:24px;">
+      <div class="section-header">
+        <h2 class="section-title">NBA Standings</h2>
+        <a href="/standings" class="see-all">Full table →</a>
+      </div>
+      <table class="standings-table">
+        <thead><tr><th>#</th><th>Team</th><th>W</th><th>L</th><th>PCT</th><th>Streak</th></tr></thead>
+        <tbody>
+          {% for t in standings_nba %}
+          <tr>
+            <td class="rank">{{ t.rank }}</td>
+            <td class="team-col"><span class="abbr-pill">{{ t.abbr }}</span> {{ t.team }}</td>
+            <td>{{ t.w }}</td><td>{{ t.l }}</td><td>{{ t.pct }}</td>
+            <td class="streak {% if 'W' in t.streak %}win{% else %}loss{% endif %}">{{ t.streak }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Did You Know -->
+    <section class="section" style="margin-top:24px;">
+      <h2 class="section-title">💡 Did You Know?</h2>
+      <div class="fact-card">
+        <p id="factText">{{ fact }}</p>
+        <button class="btn-ghost" style="margin-top:12px;font-size:.8rem;" onclick="nextFact()">Next fact →</button>
+      </div>
+    </section>
   </div>
 </div>
 
-<div id="modal-overlay">
-  <div id="modal">
-    <button id="close-btn" onclick="closeGame()">✕</button>
-    <div id="modal-title"></div>
-    <div id="game-container"></div>
+<!-- AI Predictions -->
+<section class="section">
+  <div class="section-header">
+    <h2 class="section-title">🤖 AI Predictions</h2>
+    <a href="/predictions" class="see-all">All predictions →</a>
   </div>
+  <div class="predictions-grid">
+    {% for p in predictions %}
+    <div class="pred-card">
+      <div class="pred-header">
+        <span class="sport-badge sport-{{ p.sport|lower|replace(' ','') }}">{{ p.sport }}</span>
+        <span class="pred-time">{{ p.time }}</span>
+      </div>
+      <div class="pred-game">{{ p.game }}</div>
+      <div class="pred-winner">✅ {{ p.winner }}</div>
+      <div class="pred-score">Predicted: <strong>{{ p.score }}</strong></div>
+      <div class="confidence-bar-wrap">
+        <span class="conf-label">Confidence</span>
+        <div class="confidence-bar"><div class="confidence-fill" style="width:{{ p.confidence }}%"></div></div>
+        <span class="conf-pct">{{ p.confidence }}%</span>
+      </div>
+      <div class="pred-factor">{{ p.factor }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Trending Players + Fantasy -->
+<div class="two-col">
+  <section class="section">
+    <div class="section-header">
+      <h2 class="section-title">🔥 Trending Players</h2>
+    </div>
+    <div class="players-list">
+      {% for p in players if p.trending %}
+      <div class="player-card">
+        <div class="player-avatar">{{ p.name[0] }}</div>
+        <div class="player-info">
+          <div class="player-name">{{ p.name }}</div>
+          <div class="player-meta">{{ p.team }} &bull; {{ p.pos }} &bull; {{ p.sport }}</div>
+          <div class="player-streak">📈 {{ p.streak }}</div>
+        </div>
+        <div class="player-right">
+          {% for k, v in p.stats.items() %}{% if loop.index == 1 %}
+          <div class="player-stat-val">{{ v }}</div>
+          <div class="player-stat-key">{{ k }}</div>
+          {% endif %}{% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-header">
+      <h2 class="section-title">⚡ Fantasy Insights</h2>
+      <a href="/predictions" class="see-all">All insights →</a>
+    </div>
+    {% for f in fantasy %}
+    <div class="fantasy-card">
+      <div class="fantasy-left">
+        <div class="fantasy-player">{{ f.player }}</div>
+        <div class="fantasy-sport">{{ f.sport }}</div>
+      </div>
+      <div class="fantasy-action" style="color:{{ f.color }}; border-color:{{ f.color }}20; background:{{ f.color }}10;">{{ f.action }}</div>
+      <div class="fantasy-reason">{{ f.reason }}</div>
+    </div>
+    {% endfor %}
+
+    <div class="section-header" style="margin-top:28px;">
+      <h2 class="section-title">🚑 Injury Report</h2>
+    </div>
+    {% for i in injuries[:4] %}
+    <div class="injury-row">
+      <div>
+        <div class="injury-player">{{ i.player }}</div>
+        <div class="injury-team">{{ i.team }} &bull; {{ i.sport }}</div>
+      </div>
+      <div>
+        <span class="injury-status status-{{ i.status|lower|replace(' ','-')|replace('.','-') }}">{{ i.status }}</span>
+        <div class="injury-detail">{{ i.injury }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
 </div>
 
-<script src="{{ url_for('static', filename='games.js') }}"></script>
-</body>
-</html>
+<!-- Merchandise -->
+<section class="section">
+  <div class="section-header">
+    <h2 class="section-title">🛍️ Official Team Gear</h2>
+  </div>
+  <div class="merch-grid">
+    {% for m in merch %}
+    <div class="merch-card">
+      <div class="merch-logo" style="background:{{ m.color }}20; border-color:{{ m.color }}40;">
+        <span style="font-size:2rem;">👕</span>
+      </div>
+      <div class="merch-team">{{ m.team }}</div>
+      <div class="merch-item">{{ m.item }}</div>
+      <div class="merch-price">{{ m.price }}</div>
+      <button class="btn-primary" style="width:100%;margin-top:10px;font-size:.85rem;">Shop Now</button>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<script>
+const facts = {{ facts|tojson if facts is defined else '[]' }};
+let factIdx = 0;
+function nextFact() {
+  factIdx = (factIdx + 1) % facts.length;
+  document.getElementById('factText').textContent = facts[factIdx];
+}
+</script>
+{% endblock %}

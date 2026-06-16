@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}{% if mode=='login' %}Sign In{% else %}Join SportPulse{% endif %}{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">Sport<span>Pulse</span></div>
+    <h2 class="auth-title">{% if mode=='login' %}Welcome back{% else %}Create your account{% endif %}</h2>
+    <p class="auth-sub">{% if mode=='login' %}Sign in to personalize your experience{% else %}Join millions of sports fans{% endif %}</p>
+
+    {% if error %}
+    <div class="auth-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" class="auth-form">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" name="username" placeholder="Enter username" required autocomplete="username"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Enter password" required autocomplete="{% if mode=='login' %}current-password{% else %}new-password{% endif %}"/>
+      </div>
+      <button type="submit" class="btn-primary auth-submit">
+        {% if mode=='login' %}Sign In{% else %}Create Account{% endif %}
+      </button>
+    </form>
+
+    <div class="auth-switch">
+      {% if mode=='login' %}
+      Don't have an account? <a href="/register">Join free</a>
+      {% else %}
+      Already have an account? <a href="/login">Sign in</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

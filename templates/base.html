@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>{% block title %}SportPulse{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body>
+
+<!-- Live Ticker -->
+<div class="ticker-wrap">
+  <div class="ticker-label">LIVE</div>
+  <div class="ticker-track" id="ticker">
+    {% for g in live_games if live_games is defined %}
+    <span class="ticker-item">
+      <span class="ticker-sport">{{ g.sport }}</span>
+      {{ g.away_abbr }} <strong>{{ g.away_score }}</strong> &nbsp;–&nbsp; <strong>{{ g.home_score }}</strong> {{ g.home_abbr }}
+      <span class="ticker-period">{{ g.period }} {{ g.clock }}</span>
+    </span>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-inner">
+    <a href="/" class="logo">Sport<span>Pulse</span></a>
+
+    <div class="search-wrap" id="searchWrap">
+      <input type="text" class="search-input" id="searchInput" placeholder="Search teams, players…" autocomplete="off"/>
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <a href="/" class="nav-link {% if request.endpoint=='index' %}active{% endif %}">Home</a>
+      <a href="/scores" class="nav-link {% if request.endpoint=='scores' %}active{% endif %}">Scores</a>
+      <a href="/standings" class="nav-link {% if request.endpoint=='standings' %}active{% endif %}">Standings</a>
+      <a href="/news" class="nav-link {% if request.endpoint=='news' %}active{% endif %}">News</a>
+      <a href="/predictions" class="nav-link {% if request.endpoint=='predictions' %}active{% endif %}">Predictions</a>
+      <a href="/history" class="nav-link {% if request.endpoint=='history' %}active{% endif %}">Records</a>
+    </nav>
+
+    <div class="header-right">
+      {% if user %}
+      <span class="user-chip">👤 {{ user }}</span>
+      <a href="/logout" class="btn-ghost">Sign Out</a>
+      {% else %}
+      <a href="/login" class="btn-ghost">Sign In</a>
+      <a href="/register" class="btn-primary">Join Free</a>
+      {% endif %}
+      <button class="hamburger" id="hamburger" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <span class="logo">Sport<span>Pulse</span></span>
+      <p>The smartest sports platform on the web.</p>
+    </div>
+    <div class="footer-links">
+      <a href="/scores">Live Scores</a>
+      <a href="/standings">Standings</a>
+      <a href="/news">News</a>
+      <a href="/predictions">Predictions</a>
+      <a href="/history">Records</a>
+    </div>
+    <div class="footer-copy">© 2026 SportPulse. All rights reserved.</div>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

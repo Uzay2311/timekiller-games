@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}AI Predictions — SportPulse{% endblock %}
+{% block content %}
+<section class="section">
+  <h1 class="page-title">🤖 AI Game Predictions</h1>
+  <p class="page-sub">Powered by machine learning — win rates, player form, historical matchups, and real-time data.</p>
+  <div class="predictions-grid">
+    {% for p in predictions %}
+    <div class="pred-card pred-card-full">
+      <div class="pred-header">
+        <span class="sport-badge sport-{{ p.sport|lower|replace(' ','') }}">{{ p.sport }}</span>
+        <span class="pred-time">{{ p.time }}</span>
+      </div>
+      <div class="pred-game">{{ p.game }}</div>
+      <div class="pred-winner">✅ Predicted Winner: <strong>{{ p.winner }}</strong></div>
+      <div class="pred-score">Score Prediction: <strong>{{ p.score }}</strong></div>
+      <div class="confidence-bar-wrap">
+        <span class="conf-label">Model Confidence</span>
+        <div class="confidence-bar"><div class="confidence-fill" style="width:{{ p.confidence }}%"></div></div>
+        <span class="conf-pct">{{ p.confidence }}%</span>
+      </div>
+      <div class="pred-factor">📊 Key Factor: {{ p.factor }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section" style="margin-top:40px;">
+  <h2 class="section-title">⚡ Fantasy Insights</h2>
+  <div class="fantasy-grid">
+    {% for f in fantasy %}
+    <div class="fantasy-card-full">
+      <div class="fantasy-action-badge" style="color:{{ f.color }};border-color:{{ f.color }}30;background:{{ f.color }}10;">{{ f.action }}</div>
+      <div class="fantasy-player-name">{{ f.player }}</div>
+      <div class="fantasy-sport-tag">{{ f.sport }}</div>
+      <div class="fantasy-reason-full">{{ f.reason }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

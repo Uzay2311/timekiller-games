@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Live Scores — SportPulse{% endblock %}
+{% block content %}
+
+<section class="section">
+  <h1 class="page-title"><span class="live-dot"></span> Live Scores</h1>
+  <div class="sport-filter" id="sportFilter">
+    <button class="filter-btn active" data-sport="all">All</button>
+    <button class="filter-btn" data-sport="NFL">NFL</button>
+    <button class="filter-btn" data-sport="NBA">NBA</button>
+    <button class="filter-btn" data-sport="MLB">MLB</button>
+    <button class="filter-btn" data-sport="Soccer">Soccer</button>
+    <button class="filter-btn" data-sport="NHL">NHL</button>
+  </div>
+  <div class="live-grid" id="liveGamesGrid">
+    {% for g in live %}
+    <div class="game-card {% if g.hot %}hot{% endif %}" data-sport="{{ g.sport }}">
+      <div class="game-card-top">
+        <span class="sport-badge sport-{{ g.sport|lower|replace(' ','') }}">{{ g.sport }}</span>
+        <span class="live-badge"><span class="live-dot-sm"></span> LIVE</span>
+      </div>
+      <div class="matchup">
+        <div class="team-row">
+          <span class="team-abbr">{{ g.away_abbr }}</span>
+          <span class="team-name">{{ g.away }}</span>
+          <span class="score {% if g.away_score > g.home_score %}score-winning{% endif %}" data-id="{{ g.id }}-away">{{ g.away_score }}</span>
+        </div>
+        <div class="team-row">
+          <span class="team-abbr">{{ g.home_abbr }}</span>
+          <span class="team-name">{{ g.home }}</span>
+          <span class="score {% if g.home_score > g.away_score %}score-winning{% endif %}" data-id="{{ g.id }}-home">{{ g.home_score }}</span>
+        </div>
+      </div>
+      <div class="game-meta">{{ g.period }} {{ g.clock }} &bull; {{ g.stadium }}</div>
+      <div class="win-prob-wrap">
+        <span class="prob-label">{{ g.away_abbr }} {{ 100 - g.win_prob }}%</span>
+        <div class="win-prob-bar">
+          <div class="win-prob-fill" style="width:{{ 100 - g.win_prob }}%"></div>
+        </div>
+        <span class="prob-label">{{ g.win_prob }}% {{ g.home_abbr }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section" style="margin-top:40px;">
+  <h2 class="section-title">Upcoming Games</h2>
+  <div class="upcoming-grid">
+    {% for g in upcoming %}
+    <div class="upcoming-card" data-sport="{{ g.sport }}">
+      <span class="sport-badge sport-{{ g.sport|lower|replace(' ','') }}">{{ g.sport }}</span>
+      <div class="upcoming-teams">{{ g.away_abbr }} <span class="vs">vs</span> {{ g.home_abbr }}</div>
+      <div class="upcoming-names">{{ g.away }} vs {{ g.home }}</div>
+      <div class="upcoming-time">{{ g.time }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<script>
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const sport = btn.dataset.sport;
+    document.querySelectorAll('.game-card, .upcoming-card').forEach(card => {
+      card.style.display = (sport === 'all' || card.dataset.sport === sport) ? '' : 'none';
+    });
+  };
+});
+
+async function refreshScores() {
+  try {
+    const res = await fetch('/api/scores');
+    const games = await res.json();
+    games.forEach(g => {
+      const awayEl = document.querySelector(`[data-id="${g.id}-away"]`);
+      const homeEl = document.querySelector(`[data-id="${g.id}-home"]`);
+      if (awayEl) awayEl.textContent = g.away_score;
+      if (homeEl) homeEl.textContent = g.home_score;
+    });
+  } catch(e) {}
+}
+setInterval(refreshScores, 8000);
+</script>
+{% endblock %}
