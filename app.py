@@ -1,5 +1,7 @@
 from flask import Flask, render_template, session, redirect, url_for, request, jsonify
-import random
+import random, traceback, logging
+
+logging.basicConfig(level=logging.DEBUG)
 
 app = Flask(__name__)
 app.secret_key = 'studyquest_2026_xk9'
@@ -218,10 +220,10 @@ def get_level(xp):
 
 def get_level_progress(xp):
     level = get_level(xp)
-    cur = xp_for_level(level)
+    cur = 0 if level <= 1 else xp_for_level(level)
     nxt = xp_for_level(level + 1)
     pct = int(((xp - cur) / max(1, nxt - cur)) * 100)
-    return level, min(100, max(0, pct)), nxt - xp
+    return level, min(100, max(0, pct)), max(0, nxt - xp)
 
 users_db = {}
 
@@ -254,11 +256,25 @@ def award_xp(user, amount):
 
 @app.context_processor
 def inject_base():
-    user = get_user()
-    if user:
-        lv, prog, _ = get_level_progress(user['xp'])
-        return {'level': lv, 'progress': prog}
+    try:
+        user = get_user()
+        if user:
+            lv, prog, _ = get_level_progress(user['xp'])
+            return {'level': lv, 'progress': prog}
+    except Exception:
+        logging.exception('inject_base failed')
     return {'level': 1, 'progress': 0}
+
+@app.errorhandler(Exception)
+def handle_exception(e):
+    tb = traceback.format_exc()
+    logging.error('Unhandled exception: %s', tb)
+    return (
+        '<html><body style="background:#0f0;font-family:monospace;padding:24px">'
+        f'<h2 style="color:red">500 — {type(e).__name__}: {e}</h2>'
+        f'<pre style="white-space:pre-wrap;color:#333">{tb}</pre>'
+        '</body></html>'
+    ), 500
 
 def check_achievements(user):
     new_ach = []
@@ -305,7 +321,7 @@ def dashboard():
     return render_template('dashboard.html',
         user=user, level=level, progress=progress, xp_needed=xp_needed,
         worlds=WORLDS, unlocked=unlocked, daily=daily, bosses=BOSSES,
-        subjects=QUESTIONS.keys(), icons=SUBJECT_ICONS, colors=SUBJECT_COLORS,
+        subjects=list(QUESTIONS.keys()), icons=SUBJECT_ICONS, colors=SUBJECT_COLORS,
         achievements=ACHIEVEMENTS, total_achievements=len(ACHIEVEMENTS)
     )
 
