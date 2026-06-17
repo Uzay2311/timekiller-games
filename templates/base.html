@@ -70,13 +70,11 @@
   <span class="topbar-coins">🪙 {{ user.coins if user else 0 }}</span>
 </div>
 
-<main class="app-main">
+{% else %}{% endif %}
+
+<main {% if session.get('user') %}class="app-main"{% endif %}>
   {% block content %}{% endblock %}
 </main>
-
-{% else %}
-<main>{% block content %}{% endblock %}</main>
-{% endif %}
 
 <!-- Toast notifications -->
 <div id="toastContainer"></div>
