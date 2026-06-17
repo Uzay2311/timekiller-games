@@ -1,256 +1,105 @@
-{% extends 'base.html' %}
-{% block title %}SportPulse — Live Scores, News & Predictions{% endblock %}
-{% block content %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>StudyQuest — Learn. Level Up. Win.</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}"/>
+</head>
+<body class="landing-body">
 
-<!-- Hero: Live Games -->
-<section class="section">
-  <div class="section-header">
-    <h2 class="section-title"><span class="live-dot"></span> Live Now</h2>
-    <a href="/scores" class="see-all">See all scores →</a>
+<nav class="landing-nav">
+  <div class="landing-logo">Study<span>Quest</span></div>
+  <div class="landing-nav-links">
+    <a href="/login" class="btn-outline">Sign In</a>
+    <a href="/register" class="btn-glow">Play Free →</a>
   </div>
-  <div class="live-grid">
-    {% for g in live %}
-    <div class="game-card {% if g.hot %}hot{% endif %}">
-      <div class="game-card-top">
-        <span class="sport-badge sport-{{ g.sport|lower|replace(' ','') }}">{{ g.sport }}</span>
-        <span class="live-badge"><span class="live-dot-sm"></span> LIVE</span>
-        {% if g.hot %}<span class="hot-badge">🔥 Hot</span>{% endif %}
-      </div>
-      <div class="matchup">
-        <div class="team-row">
-          <span class="team-abbr">{{ g.away_abbr }}</span>
-          <span class="team-name">{{ g.away }}</span>
-          <span class="score {% if g.away_score > g.home_score %}score-winning{% endif %}">{{ g.away_score }}</span>
-        </div>
-        <div class="team-row">
-          <span class="team-abbr">{{ g.home_abbr }}</span>
-          <span class="team-name">{{ g.home }}</span>
-          <span class="score {% if g.home_score > g.away_score %}score-winning{% endif %}">{{ g.home_score }}</span>
-        </div>
-      </div>
-      <div class="game-meta">{{ g.period }} {{ g.clock }} &bull; {{ g.stadium }}</div>
-      <div class="win-prob-wrap">
-        <span class="prob-label">{{ g.away_abbr }} {{ 100 - g.win_prob }}%</span>
-        <div class="win-prob-bar">
-          <div class="win-prob-fill" style="width:{{ 100 - g.win_prob }}%"></div>
-        </div>
-        <span class="prob-label">{{ g.win_prob }}% {{ g.home_abbr }}</span>
+</nav>
+
+<section class="hero">
+  <div class="hero-particles" id="particles"></div>
+  <div class="hero-content">
+    <div class="hero-badge">🎮 The #1 Educational Gaming Platform</div>
+    <h1 class="hero-title">Learn. <span class="grad-text">Level Up.</span> Win.</h1>
+    <p class="hero-sub">Master school subjects by defeating bosses, earning pets, and climbing the leaderboard. Education has never felt this epic.</p>
+    <div class="hero-cta">
+      <a href="/register" class="btn-glow btn-xl">Start Your Quest →</a>
+      <a href="/login" class="btn-outline btn-xl">I Have an Account</a>
+    </div>
+    <div class="hero-stats">
+      <div class="h-stat"><strong>10,000+</strong><span>Questions</span></div>
+      <div class="h-stat"><strong>4</strong><span>Subjects</span></div>
+      <div class="h-stat"><strong>5</strong><span>Worlds</span></div>
+      <div class="h-stat"><strong>∞</strong><span>Fun</span></div>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="floating-card fc1">⚔️<br/><small>Boss Battle</small></div>
+    <div class="floating-card fc2">🏆<br/><small>Leaderboard</small></div>
+    <div class="floating-card fc3">🦄<br/><small>Rare Pet!</small></div>
+    <div class="floating-card fc4">💯<br/><small>Perfect Score</small></div>
+    <div class="hero-orb">
+      <div class="orb-inner">
+        <div class="orb-icon">📚</div>
+        <div class="orb-text">StudyQuest</div>
+        <div class="orb-sub">Start Learning</div>
       </div>
     </div>
-    {% endfor %}
-  </div>
-</section>
-
-<!-- Upcoming Games -->
-<section class="section">
-  <div class="section-header">
-    <h2 class="section-title">Upcoming</h2>
-    <a href="/scores" class="see-all">Full schedule →</a>
-  </div>
-  <div class="upcoming-grid">
-    {% for g in upcoming %}
-    <div class="upcoming-card">
-      <span class="sport-badge sport-{{ g.sport|lower|replace(' ','') }}">{{ g.sport }}</span>
-      <div class="upcoming-teams">{{ g.away_abbr }} <span class="vs">vs</span> {{ g.home_abbr }}</div>
-      <div class="upcoming-names">{{ g.away }} vs {{ g.home }}</div>
-      <div class="upcoming-time">{{ g.time }}</div>
-    </div>
-    {% endfor %}
   </div>
 </section>
 
-<!-- News + Standings side by side -->
-<div class="two-col">
-  <section class="section">
-    <div class="section-header">
-      <h2 class="section-title">Breaking News</h2>
-      <a href="/news" class="see-all">All news →</a>
+<section class="features">
+  <h2 class="features-title">Everything you need to <span class="grad-text">love learning</span></h2>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feat-icon">⚔️</div>
+      <h3>Boss Battles</h3>
+      <p>Defeat monster bosses by answering questions correctly. Each win earns huge XP bonuses!</p>
     </div>
-    {% for n in news %}
-    <a href="/news" class="news-card">
-      <div class="news-card-img" style="background:{{ n.img_color }}">
-        <span class="news-sport-badge">{{ n.sport }}</span>
-        {% if n.breaking %}<span class="breaking-badge">BREAKING</span>{% endif %}
-      </div>
-      <div class="news-body">
-        <div class="news-meta">
-          {% if n.trending %}<span class="trending-tag">🔥 Trending</span>{% endif %}
-          <span class="news-time">{{ n.time }}</span>
-        </div>
-        <h3 class="news-title">{{ n.title }}</h3>
-        <p class="news-summary">{{ n.summary }}</p>
-      </div>
-    </a>
-    {% endfor %}
-  </section>
-
-  <div class="side-col">
-    <!-- NFL Standings -->
-    <section class="section">
-      <div class="section-header">
-        <h2 class="section-title">NFL Standings</h2>
-        <a href="/standings" class="see-all">Full table →</a>
-      </div>
-      <table class="standings-table">
-        <thead><tr><th>#</th><th>Team</th><th>W</th><th>L</th><th>PCT</th><th>Streak</th></tr></thead>
-        <tbody>
-          {% for t in standings_nfl %}
-          <tr>
-            <td class="rank">{{ t.rank }}</td>
-            <td class="team-col"><span class="abbr-pill">{{ t.abbr }}</span> {{ t.team }}</td>
-            <td>{{ t.w }}</td><td>{{ t.l }}</td><td>{{ t.pct }}</td>
-            <td class="streak {% if 'W' in t.streak %}win{% else %}loss{% endif %}">{{ t.streak }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </section>
-
-    <!-- NBA Standings -->
-    <section class="section" style="margin-top:24px;">
-      <div class="section-header">
-        <h2 class="section-title">NBA Standings</h2>
-        <a href="/standings" class="see-all">Full table →</a>
-      </div>
-      <table class="standings-table">
-        <thead><tr><th>#</th><th>Team</th><th>W</th><th>L</th><th>PCT</th><th>Streak</th></tr></thead>
-        <tbody>
-          {% for t in standings_nba %}
-          <tr>
-            <td class="rank">{{ t.rank }}</td>
-            <td class="team-col"><span class="abbr-pill">{{ t.abbr }}</span> {{ t.team }}</td>
-            <td>{{ t.w }}</td><td>{{ t.l }}</td><td>{{ t.pct }}</td>
-            <td class="streak {% if 'W' in t.streak %}win{% else %}loss{% endif %}">{{ t.streak }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </section>
-
-    <!-- Did You Know -->
-    <section class="section" style="margin-top:24px;">
-      <h2 class="section-title">💡 Did You Know?</h2>
-      <div class="fact-card">
-        <p id="factText">{{ fact }}</p>
-        <button class="btn-ghost" style="margin-top:12px;font-size:.8rem;" onclick="nextFact()">Next fact →</button>
-      </div>
-    </section>
-  </div>
-</div>
-
-<!-- AI Predictions -->
-<section class="section">
-  <div class="section-header">
-    <h2 class="section-title">🤖 AI Predictions</h2>
-    <a href="/predictions" class="see-all">All predictions →</a>
-  </div>
-  <div class="predictions-grid">
-    {% for p in predictions %}
-    <div class="pred-card">
-      <div class="pred-header">
-        <span class="sport-badge sport-{{ p.sport|lower|replace(' ','') }}">{{ p.sport }}</span>
-        <span class="pred-time">{{ p.time }}</span>
-      </div>
-      <div class="pred-game">{{ p.game }}</div>
-      <div class="pred-winner">✅ {{ p.winner }}</div>
-      <div class="pred-score">Predicted: <strong>{{ p.score }}</strong></div>
-      <div class="confidence-bar-wrap">
-        <span class="conf-label">Confidence</span>
-        <div class="confidence-bar"><div class="confidence-fill" style="width:{{ p.confidence }}%"></div></div>
-        <span class="conf-pct">{{ p.confidence }}%</span>
-      </div>
-      <div class="pred-factor">{{ p.factor }}</div>
+    <div class="feature-card">
+      <div class="feat-icon">🌍</div>
+      <h3>Unlock Worlds</h3>
+      <p>Level up to explore new worlds — from Starter Village to the mysterious Space Station.</p>
     </div>
-    {% endfor %}
+    <div class="feature-card">
+      <div class="feat-icon">🐉</div>
+      <h3>Collect Pets</h3>
+      <p>Earn coins, visit the shop, and collect legendary pets that follow you everywhere.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feat-icon">🏆</div>
+      <h3>Leaderboards</h3>
+      <p>Compete with classmates and students worldwide. Can you reach the top of the board?</p>
+    </div>
+    <div class="feature-card">
+      <div class="feat-icon">🔥</div>
+      <h3>Daily Streaks</h3>
+      <p>Log in every day to keep your streak alive and earn massive bonus rewards.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feat-icon">📋</div>
+      <h3>Teacher Tools</h3>
+      <p>Teachers get a full classroom dashboard to track student progress and achievements.</p>
+    </div>
   </div>
 </section>
 
-<!-- Trending Players + Fantasy -->
-<div class="two-col">
-  <section class="section">
-    <div class="section-header">
-      <h2 class="section-title">🔥 Trending Players</h2>
-    </div>
-    <div class="players-list">
-      {% for p in players if p.trending %}
-      <div class="player-card">
-        <div class="player-avatar">{{ p.name[0] }}</div>
-        <div class="player-info">
-          <div class="player-name">{{ p.name }}</div>
-          <div class="player-meta">{{ p.team }} &bull; {{ p.pos }} &bull; {{ p.sport }}</div>
-          <div class="player-streak">📈 {{ p.streak }}</div>
-        </div>
-        <div class="player-right">
-          {% for k, v in p.stats.items() %}{% if loop.index == 1 %}
-          <div class="player-stat-val">{{ v }}</div>
-          <div class="player-stat-key">{{ k }}</div>
-          {% endif %}{% endfor %}
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="section-header">
-      <h2 class="section-title">⚡ Fantasy Insights</h2>
-      <a href="/predictions" class="see-all">All insights →</a>
-    </div>
-    {% for f in fantasy %}
-    <div class="fantasy-card">
-      <div class="fantasy-left">
-        <div class="fantasy-player">{{ f.player }}</div>
-        <div class="fantasy-sport">{{ f.sport }}</div>
-      </div>
-      <div class="fantasy-action" style="color:{{ f.color }}; border-color:{{ f.color }}20; background:{{ f.color }}10;">{{ f.action }}</div>
-      <div class="fantasy-reason">{{ f.reason }}</div>
-    </div>
-    {% endfor %}
-
-    <div class="section-header" style="margin-top:28px;">
-      <h2 class="section-title">🚑 Injury Report</h2>
-    </div>
-    {% for i in injuries[:4] %}
-    <div class="injury-row">
-      <div>
-        <div class="injury-player">{{ i.player }}</div>
-        <div class="injury-team">{{ i.team }} &bull; {{ i.sport }}</div>
-      </div>
-      <div>
-        <span class="injury-status status-{{ i.status|lower|replace(' ','-')|replace('.','-') }}">{{ i.status }}</span>
-        <div class="injury-detail">{{ i.injury }}</div>
-      </div>
-    </div>
-    {% endfor %}
-  </section>
-</div>
-
-<!-- Merchandise -->
-<section class="section">
-  <div class="section-header">
-    <h2 class="section-title">🛍️ Official Team Gear</h2>
-  </div>
-  <div class="merch-grid">
-    {% for m in merch %}
-    <div class="merch-card">
-      <div class="merch-logo" style="background:{{ m.color }}20; border-color:{{ m.color }}40;">
-        <span style="font-size:2rem;">👕</span>
-      </div>
-      <div class="merch-team">{{ m.team }}</div>
-      <div class="merch-item">{{ m.item }}</div>
-      <div class="merch-price">{{ m.price }}</div>
-      <button class="btn-primary" style="width:100%;margin-top:10px;font-size:.85rem;">Shop Now</button>
-    </div>
-    {% endfor %}
+<section class="subjects-preview">
+  <h2 class="features-title">4 Subjects. Hundreds of Topics.</h2>
+  <div class="subj-grid">
+    <div class="subj-card" style="--sc:#60a5fa">➕ Math</div>
+    <div class="subj-card" style="--sc:#4ade80">🔬 Science</div>
+    <div class="subj-card" style="--sc:#f472b6">📖 English</div>
+    <div class="subj-card" style="--sc:#fbbf24">🏛️ History</div>
   </div>
 </section>
 
-<script>
-const facts = {{ facts|tojson if facts is defined else '[]' }};
-let factIdx = 0;
-function nextFact() {
-  factIdx = (factIdx + 1) % facts.length;
-  document.getElementById('factText').textContent = facts[factIdx];
-}
-</script>
-{% endblock %}
+<footer class="landing-footer">
+  <div class="landing-logo">Study<span>Quest</span></div>
+  <p>© 2026 StudyQuest. Making education epic.</p>
+  <a href="/register" class="btn-glow">Join Free →</a>
+</footer>
+
+<script src="{{ url_for('static',filename='app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — StudyQuest{% endblock %}
+{% block content %}
+
+<!-- Welcome + XP bar -->
+<div class="dash-header">
+  <div>
+    <h1 class="dash-title">Welcome back, <span class="grad-text">{{ user.username }}</span>! 👋</h1>
+    <p class="dash-sub">Keep your streak alive and defeat today's boss!</p>
+  </div>
+  <div class="dash-streak">🔥 <strong>{{ user.streak }}</strong> day streak</div>
+</div>
+
+<div class="xp-banner">
+  <div class="xp-banner-left">
+    <span class="level-badge">Lv.{{ level }}</span>
+    <div>
+      <div class="xp-label">{{ user.xp }} XP — {{ xp_needed }} XP to Level {{ level + 1 }}</div>
+      <div class="xp-bar-lg">
+        <div class="xp-fill-lg" style="width:{{ progress }}%"></div>
+      </div>
+    </div>
+  </div>
+  <div class="xp-banner-right">
+    <div class="stat-chip">🪙 {{ user.coins }}</div>
+    <div class="stat-chip">✅ {{ user.correct_answers }}</div>
+    <div class="stat-chip">🏆 {{ user.bosses_defeated|length }} bosses</div>
+  </div>
+</div>
+
+<!-- Daily Challenge -->
+<div class="section-row">
+  <h2 class="section-h">📅 Daily Challenge</h2>
+</div>
+<div class="daily-card">
+  <div class="daily-icon">{{ daily.icon }}</div>
+  <div class="daily-body">
+    <div class="daily-title">{{ daily.title }}</div>
+    <div class="daily-desc">{{ daily.desc }}</div>
+    <div class="daily-rewards">
+      <span>+{{ daily.reward_xp }} XP</span>
+      <span>+{{ daily.reward_coins }} 🪙</span>
+    </div>
+  </div>
+  <a href="/play?subject={{ daily.subject }}" class="btn-glow">Start →</a>
+</div>
+
+<!-- Choose Subject -->
+<div class="section-row">
+  <h2 class="section-h">📚 Choose a Subject</h2>
+</div>
+<div class="subject-grid">
+  {% for subj in subjects %}
+  <a href="/play?subject={{ subj }}" class="subj-tile" style="--sc:{{ colors[subj] }}">
+    <div class="subj-tile-icon">{{ icons[subj] }}</div>
+    <div class="subj-tile-name">{{ subj }}</div>
+    <div class="subj-tile-arrow">→</div>
+  </a>
+  {% endfor %}
+</div>
+
+<!-- Worlds -->
+<div class="section-row">
+  <h2 class="section-h">🌍 Worlds</h2>
+</div>
+<div class="worlds-grid">
+  {% for w in worlds %}
+  <div class="world-card {% if w not in unlocked %}world-locked{% endif %}" style="--wc:{{ w.color }};--wd:{{ w.dark }}">
+    <div class="world-icon">{{ w.icon }}</div>
+    <div class="world-name">{{ w.name }}</div>
+    {% if w in unlocked %}
+    <div class="world-unlocked">✅ Unlocked</div>
+    {% else %}
+    <div class="world-locked-tag">🔒 Lv.{{ w.min_level }} Required</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Boss Battles -->
+<div class="section-row">
+  <h2 class="section-h">⚔️ Boss Battles</h2>
+</div>
+<div class="boss-grid">
+  {% for b in bosses %}
+  <div class="boss-card {% if b.id in user.bosses_defeated %}boss-defeated{% endif %}">
+    <div class="boss-icon">{{ b.icon }}</div>
+    <div class="boss-info">
+      <div class="boss-name">{{ b.name }}</div>
+      <div class="boss-desc">{{ b.desc }}</div>
+      <div class="boss-rewards">+{{ b.reward_xp }} XP &bull; +{{ b.reward_coins }} 🪙</div>
+    </div>
+    {% if b.id in user.bosses_defeated %}
+    <div class="boss-defeated-badge">DEFEATED ✓</div>
+    {% else %}
+    <a href="/boss/{{ b.id }}" class="btn-danger">Fight →</a>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Achievements preview -->
+<div class="section-row">
+  <h2 class="section-h">🏅 Achievements</h2>
+  <a href="/profile" class="see-all-link">See all →</a>
+</div>
+<div class="ach-preview-row">
+  {% for a in achievements %}
+  <div class="ach-chip {% if a.id in user.achievements %}ach-earned{% endif %}" title="{{ a.name }}: {{ a.desc }}">
+    {{ a.icon }}
+  </div>
+  {% endfor %}
+</div>
+<div class="ach-progress-line">{{ user.achievements|length }} / {{ total_achievements }} achievements earned</div>
+
+{% endblock %}

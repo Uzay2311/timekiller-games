@@ -3,81 +3,85 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-  <title>{% block title %}SportPulse{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <title>{% block title %}StudyQuest{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}"/>
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
 
-<!-- Live Ticker -->
-<div class="ticker-wrap">
-  <div class="ticker-label">LIVE</div>
-  <div class="ticker-track" id="ticker">
-    {% for g in live_games if live_games is defined %}
-    <span class="ticker-item">
-      <span class="ticker-sport">{{ g.sport }}</span>
-      {{ g.away_abbr }} <strong>{{ g.away_score }}</strong> &nbsp;–&nbsp; <strong>{{ g.home_score }}</strong> {{ g.home_abbr }}
-      <span class="ticker-period">{{ g.period }} {{ g.clock }}</span>
-    </span>
-    {% endfor %}
+{% if session.get('user') %}
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">Study<span>Quest</span></div>
+
+  {% if user %}
+  <div class="sidebar-player">
+    <div class="player-avatar-wrap">
+      <div class="player-avatar">{{ user.username[0]|upper }}</div>
+      {% if user.active_pet %}
+      <div class="pet-bubble" title="Your Pet">🐾</div>
+      {% endif %}
+    </div>
+    <div class="player-meta">
+      <div class="player-name">{{ user.username }}</div>
+      <div class="player-level">Lv.{{ level|default(1) }} Explorer</div>
+      <div class="xp-bar-mini">
+        <div class="xp-fill-mini" style="width:{{ progress }}%"></div>
+      </div>
+      <div class="player-coins">🪙 {{ user.coins }}</div>
+    </div>
   </div>
+  {% endif %}
+
+  <nav class="sidebar-nav">
+    <a href="/dashboard" class="snav {% if request.endpoint=='dashboard' %}active{% endif %}">
+      <span class="snav-icon">🏠</span><span>Home</span>
+    </a>
+    <a href="/play" class="snav {% if request.endpoint=='play' %}active{% endif %}">
+      <span class="snav-icon">📚</span><span>Study</span>
+    </a>
+    <a href="/leaderboard" class="snav {% if request.endpoint=='leaderboard' %}active{% endif %}">
+      <span class="snav-icon">🏆</span><span>Leaderboard</span>
+    </a>
+    <a href="/shop" class="snav {% if request.endpoint=='shop' %}active{% endif %}">
+      <span class="snav-icon">🛒</span><span>Shop</span>
+    </a>
+    <a href="/profile" class="snav {% if request.endpoint=='profile' %}active{% endif %}">
+      <span class="snav-icon">👤</span><span>Profile</span>
+    </a>
+    {% if user and user.role == 'teacher' %}
+    <a href="/teacher" class="snav {% if request.endpoint=='teacher_dash' %}active{% endif %}">
+      <span class="snav-icon">📋</span><span>Classroom</span>
+    </a>
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-bottom">
+    <div class="streak-display">🔥 {{ user.streak if user else 0 }} day streak</div>
+    <a href="/logout" class="snav-logout">Sign Out</a>
+  </div>
+</aside>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<!-- Top bar (mobile) -->
+<div class="topbar">
+  <button class="hamburger-btn" onclick="toggleSidebar()">☰</button>
+  <span class="topbar-logo">Study<span>Quest</span></span>
+  <span class="topbar-coins">🪙 {{ user.coins if user else 0 }}</span>
 </div>
 
-<!-- Header -->
-<header class="header">
-  <div class="header-inner">
-    <a href="/" class="logo">Sport<span>Pulse</span></a>
-
-    <div class="search-wrap" id="searchWrap">
-      <input type="text" class="search-input" id="searchInput" placeholder="Search teams, players…" autocomplete="off"/>
-      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <div class="search-results" id="searchResults"></div>
-    </div>
-
-    <nav class="nav" id="nav">
-      <a href="/" class="nav-link {% if request.endpoint=='index' %}active{% endif %}">Home</a>
-      <a href="/scores" class="nav-link {% if request.endpoint=='scores' %}active{% endif %}">Scores</a>
-      <a href="/standings" class="nav-link {% if request.endpoint=='standings' %}active{% endif %}">Standings</a>
-      <a href="/news" class="nav-link {% if request.endpoint=='news' %}active{% endif %}">News</a>
-      <a href="/predictions" class="nav-link {% if request.endpoint=='predictions' %}active{% endif %}">Predictions</a>
-      <a href="/history" class="nav-link {% if request.endpoint=='history' %}active{% endif %}">Records</a>
-    </nav>
-
-    <div class="header-right">
-      {% if user %}
-      <span class="user-chip">👤 {{ user }}</span>
-      <a href="/logout" class="btn-ghost">Sign Out</a>
-      {% else %}
-      <a href="/login" class="btn-ghost">Sign In</a>
-      <a href="/register" class="btn-primary">Join Free</a>
-      {% endif %}
-      <button class="hamburger" id="hamburger" aria-label="Menu">
-        <span></span><span></span><span></span>
-      </button>
-    </div>
-  </div>
-</header>
-
-<main class="main">
+<main class="app-main">
   {% block content %}{% endblock %}
 </main>
 
-<footer class="footer">
-  <div class="footer-inner">
-    <div class="footer-brand">
-      <span class="logo">Sport<span>Pulse</span></span>
-      <p>The smartest sports platform on the web.</p>
-    </div>
-    <div class="footer-links">
-      <a href="/scores">Live Scores</a>
-      <a href="/standings">Standings</a>
-      <a href="/news">News</a>
-      <a href="/predictions">Predictions</a>
-      <a href="/history">Records</a>
-    </div>
-    <div class="footer-copy">© 2026 SportPulse. All rights reserved.</div>
-  </div>
-</footer>
+{% else %}
+<main>{% block content %}{% endblock %}</main>
+{% endif %}
 
-<script src="{{ url_for('static', filename='app.js') }}"></script>
+<!-- Toast notifications -->
+<div id="toastContainer"></div>
+
+<script src="{{ url_for('static',filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

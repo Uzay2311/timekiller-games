@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Profile — StudyQuest{% endblock %}
+{% block content %}
+
+<div class="profile-hero">
+  <div class="profile-avatar-big">
+    {{ user.username[0]|upper }}
+    {% if active_pet %}<div class="profile-pet">{{ active_pet.icon }}</div>{% endif %}
+  </div>
+  <div class="profile-info">
+    <h1 class="profile-username">{{ user.username }}</h1>
+    <div class="profile-title">
+      {% if level >= 20 %}🚀 Space Explorer
+      {% elif level >= 15 %}☁️ Sky Knight
+      {% elif level >= 10 %}🌋 Volcano Master
+      {% elif level >= 5 %}💎 Crystal Scholar
+      {% else %}🌿 Village Learner{% endif %}
+    </div>
+    <div class="profile-level">Level {{ level }}</div>
+    <div class="xp-bar-lg"><div class="xp-fill-lg" style="width:{{ progress }}%"></div></div>
+    <div class="profile-xp-text">{{ user.xp }} XP — {{ xp_needed }} to next level</div>
+  </div>
+</div>
+
+<!-- Stats Grid -->
+<div class="profile-stats-grid">
+  <div class="pstat-card"><div class="pstat-val">{{ user.xp }}</div><div class="pstat-key">Total XP</div></div>
+  <div class="pstat-card"><div class="pstat-val">{{ user.coins }}</div><div class="pstat-key">🪙 Coins</div></div>
+  <div class="pstat-card"><div class="pstat-val">{{ user.correct_answers }}</div><div class="pstat-key">✅ Correct</div></div>
+  <div class="pstat-card"><div class="pstat-val">{{ user.questions_answered }}</div><div class="pstat-key">Questions</div></div>
+  <div class="pstat-card"><div class="pstat-val">{{ user.streak }}</div><div class="pstat-key">🔥 Streak</div></div>
+  <div class="pstat-card"><div class="pstat-val">{{ user.bosses_defeated|length }}</div><div class="pstat-key">⚔️ Bosses</div></div>
+</div>
+
+<!-- Equipped -->
+<h2 class="section-h" style="margin-top:32px;">🎮 Currently Equipped</h2>
+<div class="equipped-row">
+  <div class="equipped-slot">
+    <div class="equipped-label">Avatar Item</div>
+    <div class="equipped-icon">{{ active_avatar.icon if active_avatar else '👤' }}</div>
+    <div class="equipped-name">{{ active_avatar.name if active_avatar else 'None' }}</div>
+  </div>
+  <div class="equipped-slot">
+    <div class="equipped-label">Pet</div>
+    <div class="equipped-icon">{{ active_pet.icon if active_pet else '🐾' }}</div>
+    <div class="equipped-name">{{ active_pet.name if active_pet else 'None' }}</div>
+  </div>
+  <a href="/shop" class="btn-glow" style="align-self:center">Visit Shop →</a>
+</div>
+
+<!-- Achievements -->
+<h2 class="section-h" style="margin-top:32px;">🏅 Achievements ({{ earned|length }}/{{ all_ach|length }})</h2>
+<div class="achievements-grid">
+  {% for a in all_ach %}
+  {% set is_earned = a.id in user.achievements %}
+  <div class="ach-card {% if is_earned %}ach-earned{% else %}ach-locked{% endif %}">
+    <div class="ach-icon">{{ a.icon }}</div>
+    <div class="ach-name">{{ a.name }}</div>
+    <div class="ach-desc">{{ a.desc }}</div>
+    {% if is_earned %}
+    <div class="ach-reward-earned">+{{ a.xp }} XP</div>
+    {% else %}
+    <div class="ach-locked-text">🔒 Locked</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Inventory -->
+<h2 class="section-h" style="margin-top:32px;">🎒 Inventory</h2>
+<div class="inventory-grid">
+  {% for cat, items in shop.items() %}
+  {% for item in items if item.id in user.inventory.get(cat, []) %}
+  <div class="inv-item rarity-{{ item.rarity|lower }}">
+    <div class="item-icon">{{ item.icon }}</div>
+    <div class="item-name">{{ item.name }}</div>
+    <div class="item-rarity-badge">{{ item.rarity }}</div>
+  </div>
+  {% endfor %}
+  {% endfor %}
+  {% set total_owned = user.inventory.avatars|length + user.inventory.pets|length + user.inventory.boosts|length %}
+  {% if total_owned == 0 %}
+  <div class="empty-state" style="grid-column:1/-1;padding:30px">
+    <div class="empty-icon">🎒</div>
+    <p>No items yet! Visit the shop to spend your coins.</p>
+    <a href="/shop" class="btn-glow" style="margin-top:12px">Go Shopping →</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

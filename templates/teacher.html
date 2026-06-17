@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Classroom — StudyQuest{% endblock %}
+{% block content %}
+
+<div class="dash-header">
+  <h1 class="dash-title">📋 Teacher Dashboard</h1>
+  <div class="stat-chip">{{ students|length }} Students</div>
+</div>
+
+<!-- Class overview stats -->
+<div class="teacher-stats-grid">
+  <div class="t-stat-card">
+    <div class="t-stat-val">{{ students|length }}</div>
+    <div class="t-stat-key">Total Students</div>
+  </div>
+  <div class="t-stat-card">
+    <div class="t-stat-val">
+      {% if students %}{{ (students|sum(attribute='xp') / students|length)|int }}{% else %}0{% endif %}
+    </div>
+    <div class="t-stat-key">Avg XP</div>
+  </div>
+  <div class="t-stat-card">
+    <div class="t-stat-val">{{ students|sum(attribute='correct') }}</div>
+    <div class="t-stat-key">Total Correct Answers</div>
+  </div>
+  <div class="t-stat-card">
+    <div class="t-stat-val">{{ students|sum(attribute='achievements') }}</div>
+    <div class="t-stat-key">Achievements Earned</div>
+  </div>
+</div>
+
+<!-- Student List -->
+<h2 class="section-h" style="margin-top:32px;">👥 Student Progress</h2>
+{% if students %}
+<div class="students-table">
+  <div class="st-header">
+    <span>Rank</span><span>Student</span><span>Level</span><span>XP</span>
+    <span>Questions</span><span>Correct</span><span>Streak</span><span>Achievements</span>
+  </div>
+  {% for s in students %}
+  <div class="st-row">
+    <span class="st-rank">
+      {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}{{ loop.index }}{% endif %}
+    </span>
+    <span class="st-name">
+      <div class="lb-avatar">{{ s.username[0]|upper }}</div>
+      {{ s.username }}
+    </span>
+    <span><span class="level-badge-sm">Lv.{{ s.level }}</span></span>
+    <span class="st-xp">{{ s.xp }}</span>
+    <span>{{ s.questions }}</span>
+    <span class="st-correct">✅ {{ s.correct }}</span>
+    <span>{% if s.streak > 0 %}🔥 {{ s.streak }}{% else %}—{% endif %}</span>
+    <span>🏅 {{ s.achievements }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">📋</div>
+  <h3>No students yet</h3>
+  <p>Share your class code with students so they can join and you can track their progress.</p>
+</div>
+{% endif %}
+
+<div class="teacher-info-card" style="margin-top:32px;">
+  <h3>📌 How to Add Students</h3>
+  <p>Students create an account at <strong>StudyQuest</strong> and register as a student. Their progress will automatically appear here as they start learning and earning XP.</p>
+  <p style="margin-top:8px;color:#64748b;font-size:.85rem;">Future versions will include class codes, assignments, and detailed analytics.</p>
+</div>
+
+{% endblock %}

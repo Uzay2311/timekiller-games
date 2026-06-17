@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% block title %}Boss Battle — {{ boss.name }}{% endblock %}
+{% block content %}
+
+<div class="battle-arena" id="battleArena">
+
+  <!-- Boss section -->
+  <div class="battle-header">
+    <div class="battle-title">⚔️ BOSS BATTLE</div>
+    <div class="battle-sub">{{ boss.name }} — {{ boss.desc }}</div>
+  </div>
+
+  <div class="battle-field">
+    <div class="boss-side">
+      <div class="boss-big-icon" id="bossIcon">{{ boss.icon }}</div>
+      <div class="boss-big-name">{{ boss.name }}</div>
+      <div class="boss-hp-wrap">
+        <div class="boss-hp-label">Boss HP</div>
+        <div class="boss-hp-bar">
+          <div class="boss-hp-fill" id="bossHpFill" style="width:100%"></div>
+        </div>
+        <div class="boss-hp-text" id="bossHpText">{{ boss.hp }}/{{ boss.hp }}</div>
+      </div>
+    </div>
+    <div class="vs-divider">VS</div>
+    <div class="player-side">
+      <div class="player-battle-avatar">{{ user.username[0]|upper }}</div>
+      <div class="player-battle-name">{{ user.username }}</div>
+      <div class="boss-hp-wrap">
+        <div class="boss-hp-label">Your Lives</div>
+        <div class="boss-hp-bar">
+          <div class="boss-hp-fill player-hp-fill" id="playerHpFill" style="width:100%"></div>
+        </div>
+        <div class="boss-hp-text" id="playerHpText">3/3</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Question -->
+  <div class="battle-question-wrap" id="battleQuestionWrap">
+    <div class="battle-q-counter">Attack <span id="atkNum">1</span>/{{ questions|length }}</div>
+    <div class="battle-q-text" id="battleQText">{{ questions[0].q }}</div>
+    <div class="battle-choices" id="battleChoices">
+      {% for c in questions[0].choices %}
+      <button class="battle-choice" data-answer="{{ c }}" onclick="battleAnswer(this)">{{ c }}</button>
+      {% endfor %}
+    </div>
+    <div class="battle-feedback" id="battleFeedback"></div>
+    <button class="btn-glow" id="battleNext" style="display:none;margin-top:16px;" onclick="battleNext()">Next Attack →</button>
+  </div>
+
+</div>
+
+<!-- Battle result screen -->
+<div class="battle-result" id="battleResult" style="display:none">
+  <div class="result-icon" id="resultIcon"></div>
+  <h2 id="resultTitle"></h2>
+  <div id="resultBody"></div>
+  <div style="display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap;">
+    <a href="/dashboard" class="btn-glow">Back to Base</a>
+    <a href="/leaderboard" class="btn-outline">Leaderboard</a>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = {{ questions|tojson }};
+const BOSS_ID = '{{ boss.id }}';
+const BOSS_HP = {{ boss.hp }};
+let qIdx = 0, bossHp = BOSS_HP, playerHp = 3, allCorrect = true, answered = false;
+
+function battleAnswer(btn) {
+  if (answered) return;
+  answered = true;
+  const correct = QUESTIONS[qIdx].a;
+  const isCorrect = btn.dataset.answer === correct;
+
+  document.querySelectorAll('.battle-choice').forEach(b => {
+    b.disabled = true;
+    if (b.dataset.answer === correct) b.classList.add('bc-correct');
+    else if (b === btn && !isCorrect) b.classList.add('bc-wrong');
+  });
+
+  const fb = document.getElementById('battleFeedback');
+  if (isCorrect) {
+    bossHp--;
+    fb.innerHTML = '<span class="fb-correct">💥 Hit! Boss takes damage!</span>';
+    shakeBoss();
+  } else {
+    playerHp--;
+    allCorrect = false;
+    fb.innerHTML = `<span class="fb-wrong">❌ Miss! Correct: <strong>${correct}</strong></span>`;
+  }
+
+  updateHpBars();
+
+  const isLast = qIdx === QUESTIONS.length - 1;
+  fetch('/api/boss-answer', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({correct: isCorrect, boss_id: BOSS_ID, final: isLast, all_correct: allCorrect && isLast})
+  }).then(r => r.json()).then(d => {
+    if (isLast) {
+      setTimeout(() => showBattleResult(d), 800);
+    }
+  });
+
+  if (bossHp <= 0 && !isLast) {
+    setTimeout(() => showBattleResult({boss_defeated: true, reward_xp: {{ boss.reward_xp }}, reward_coins: {{ boss.reward_coins }}}), 800);
+    return;
+  }
+  if (playerHp <= 0) {
+    setTimeout(() => showBattleResult({boss_defeated: false}), 800);
+    return;
+  }
+
+  document.getElementById('battleNext').style.display = 'inline-block';
+}
+
+function battleNext() {
+  qIdx++;
+  if (qIdx >= QUESTIONS.length) return;
+  answered = false;
+  document.getElementById('atkNum').textContent = qIdx + 1;
+  document.getElementById('battleQText').textContent = QUESTIONS[qIdx].q;
+  document.getElementById('battleChoices').innerHTML = QUESTIONS[qIdx].choices.map(c =>
+    `<button class="battle-choice" data-answer="${c}" onclick="battleAnswer(this)">${c}</button>`
+  ).join('');
+  document.getElementById('battleFeedback').innerHTML = '';
+  document.getElementById('battleNext').style.display = 'none';
+}
+
+function updateHpBars() {
+  const bPct = Math.max(0, (bossHp / BOSS_HP) * 100);
+  const pPct = Math.max(0, (playerHp / 3) * 100);
+  document.getElementById('bossHpFill').style.width = bPct + '%';
+  document.getElementById('playerHpFill').style.width = pPct + '%';
+  document.getElementById('bossHpText').textContent = Math.max(0,bossHp) + '/' + BOSS_HP;
+  document.getElementById('playerHpText').textContent = Math.max(0,playerHp) + '/3';
+}
+
+function shakeBoss() {
+  const el = document.getElementById('bossIcon');
+  el.classList.add('boss-shake');
+  setTimeout(() => el.classList.remove('boss-shake'), 500);
+}
+
+function showBattleResult(data) {
+  document.getElementById('battleArena').style.display = 'none';
+  document.getElementById('battleResult').style.display = 'flex';
+  if (data.boss_defeated) {
+    document.getElementById('resultIcon').textContent = '🏆';
+    document.getElementById('resultTitle').textContent = 'VICTORY! {{ boss.name }} Defeated!';
+    document.getElementById('resultBody').innerHTML = `
+      <p style="color:#94a3b8;margin-bottom:20px;">You answered every attack correctly!</p>
+      <div style="display:flex;gap:20px;justify-content:center">
+        <div class="res-stat"><div class="res-val">+${data.reward_xp || {{ boss.reward_xp }}}</div><div class="res-key">XP</div></div>
+        <div class="res-stat"><div class="res-val">+${data.reward_coins || {{ boss.reward_coins }}}</div><div class="res-key">Coins</div></div>
+      </div>
+    `;
+  } else {
+    document.getElementById('resultIcon').textContent = '💀';
+    document.getElementById('resultTitle').textContent = 'Defeated... This Time!';
+    document.getElementById('resultBody').innerHTML = `<p style="color:#94a3b8">Study more and come back stronger! Every attempt makes you smarter.</p>`;
+  }
+}
+</script>
+
+{% endblock %}

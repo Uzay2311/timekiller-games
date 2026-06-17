@@ -2,219 +2,540 @@ from flask import Flask, render_template, session, redirect, url_for, request, j
 import random
 
 app = Flask(__name__)
-app.secret_key = 'sportpulse_2026_secret'
+app.secret_key = 'studyquest_2026_xk9'
 
-# ── Data ──────────────────────────────────────────────────────────────────────
+# ── Questions ─────────────────────────────────────────────────────────────────
+QUESTIONS = {
+    'Math': {
+        'Grade 3': {
+            'Addition & Subtraction': [
+                {'q':'What is 47 + 36?','a':'83','choices':['73','83','80','93'],'xp':10},
+                {'q':'What is 85 - 29?','a':'56','choices':['54','56','66','46'],'xp':10},
+                {'q':'What is 124 + 78?','a':'202','choices':['192','202','212','200'],'xp':12},
+                {'q':'What is 200 - 63?','a':'137','choices':['127','143','137','147'],'xp':12},
+                {'q':'Sam has 45 apples and gives away 18. How many remain?','a':'27','choices':['27','23','37','33'],'xp':15},
+            ],
+            'Multiplication': [
+                {'q':'What is 7 × 8?','a':'56','choices':['48','54','56','63'],'xp':10},
+                {'q':'What is 9 × 6?','a':'54','choices':['45','54','63','48'],'xp':10},
+                {'q':'What is 12 × 4?','a':'48','choices':['44','46','48','52'],'xp':12},
+                {'q':'What is 11 × 11?','a':'121','choices':['111','121','131','122'],'xp':15},
+                {'q':'A box has 8 rows of 7 chocolates. How many total?','a':'56','choices':['54','56','48','64'],'xp':15},
+            ],
+            'Fractions': [
+                {'q':'What fraction is 1 slice out of 4?','a':'1/4','choices':['1/2','1/3','1/4','1/5'],'xp':12},
+                {'q':'Which is greater: 1/2 or 1/3?','a':'1/2','choices':['1/2','1/3','Equal','Cannot tell'],'xp':12},
+                {'q':'What is 1/2 + 1/4?','a':'3/4','choices':['2/6','1/2','3/4','2/8'],'xp':15},
+                {'q':'What is 3/4 - 1/4?','a':'1/2','choices':['1/4','1/2','2/4','3/8'],'xp':12},
+                {'q':'Which fraction is equivalent to 2/4?','a':'1/2','choices':['1/4','1/3','1/2','3/4'],'xp':12},
+            ],
+        },
+        'Grade 6': {
+            'Algebra Basics': [
+                {'q':'Solve for x: x + 12 = 25','a':'13','choices':['11','12','13','15'],'xp':15},
+                {'q':'Solve for x: 3x = 27','a':'9','choices':['6','8','9','10'],'xp':15},
+                {'q':'What is 2x + 5 when x = 4?','a':'13','choices':['11','12','13','18'],'xp':18},
+                {'q':'Solve: x - 7 = 15','a':'22','choices':['8','22','21','18'],'xp':15},
+                {'q':'If 5x - 3 = 22, what is x?','a':'5','choices':['4','5','6','7'],'xp':20},
+            ],
+            'Geometry': [
+                {'q':'Area of a rectangle: length 8, width 5?','a':'40','choices':['26','35','40','45'],'xp':15},
+                {'q':'Perimeter of a square with side 6?','a':'24','choices':['12','18','24','36'],'xp':15},
+                {'q':'Area of a triangle: base 10, height 6?','a':'30','choices':['30','60','16','20'],'xp':18},
+                {'q':'How many degrees in a right angle?','a':'90','choices':['45','60','90','180'],'xp':10},
+                {'q':'Circumference with radius 7 (π≈22/7)?','a':'44','choices':['44','154','22','49'],'xp':20},
+            ],
+        },
+        'Grade 9': {
+            'Quadratics': [
+                {'q':'Roots of x² - 5x + 6 = 0?','a':'2 and 3','choices':['1 and 6','2 and 3','-2 and -3','3 and 4'],'xp':25},
+                {'q':'Discriminant of x² + 4x + 4?','a':'0','choices':['-16','0','16','32'],'xp':25},
+                {'q':'Factor: x² + 7x + 12','a':'(x+3)(x+4)','choices':['(x+2)(x+6)','(x+3)(x+4)','(x+1)(x+12)','(x+6)(x+2)'],'xp':25},
+                {'q':'Solve: x² = 49','a':'x = ±7','choices':['x = 7','x = ±7','x = 24.5','x = -7'],'xp':20},
+                {'q':'Vertex form of y = x² + 6x + 9?','a':'y = (x+3)²','choices':['y = (x-3)²','y = (x+3)²','y = (x+6)²','y = (x+9)²'],'xp':25},
+            ],
+        },
+    },
+    'Science': {
+        'Grade 3': {
+            'Living Things': [
+                {'q':'Which of these is a mammal?','a':'Dolphin','choices':['Shark','Dolphin','Salmon','Frog'],'xp':10},
+                {'q':'What do plants use sunlight to produce?','a':'Food (glucose)','choices':['Water','Oxygen only','Food (glucose)','Minerals'],'xp':12},
+                {'q':'Which plant part absorbs water?','a':'Roots','choices':['Leaves','Stem','Roots','Flowers'],'xp':10},
+                {'q':'What is it called when plants make food from sunlight?','a':'Photosynthesis','choices':['Respiration','Photosynthesis','Digestion','Osmosis'],'xp':12},
+                {'q':'A caterpillar becoming a butterfly is called?','a':'Metamorphosis','choices':['Evolution','Migration','Metamorphosis','Adaptation'],'xp':15},
+            ],
+            'Earth Science': [
+                {'q':'Largest planet in our solar system?','a':'Jupiter','choices':['Saturn','Jupiter','Neptune','Uranus'],'xp':10},
+                {'q':'What causes day and night?','a':'Earth rotating on its axis','choices':['Moon orbiting Earth','Earth rotating on its axis','Sun moving around Earth','Clouds'],'xp':12},
+                {'q':'Outermost layer of Earth?','a':'Crust','choices':['Mantle','Core','Crust','Magma'],'xp':10},
+                {'q':'How long does Earth take to orbit the Sun?','a':'365 days','choices':['24 hours','30 days','365 days','12 months exactly'],'xp':10},
+                {'q':'What causes ocean tides?','a':'The Moon\'s gravity','choices':['The Sun\'s heat','The Moon\'s gravity','Earth\'s rotation','Wind'],'xp':15},
+            ],
+        },
+        'Grade 6': {
+            'Cell Biology': [
+                {'q':'Control center of a cell?','a':'Nucleus','choices':['Mitochondria','Nucleus','Cell membrane','Cytoplasm'],'xp':15},
+                {'q':'Which organelle produces energy?','a':'Mitochondria','choices':['Nucleus','Ribosome','Mitochondria','Vacuole'],'xp':15},
+                {'q':'Basic unit of life?','a':'Cell','choices':['Atom','Molecule','Cell','Tissue'],'xp':10},
+                {'q':'Plant cells have ___ but animal cells do not.','a':'Cell wall','choices':['Nucleus','Cell membrane','Cell wall','Mitochondria'],'xp':15},
+                {'q':'Where is DNA stored?','a':'Nucleus','choices':['Ribosome','Nucleus','Golgi body','Lysosome'],'xp':18},
+            ],
+        },
+        'Grade 9': {
+            'Physics': [
+                {'q':'Newton\'s First Law states that objects...','a':'Stay at rest or motion unless acted on','choices':['F=ma','Stay at rest or motion unless acted on','Every action has a reaction','Energy is conserved'],'xp':20},
+                {'q':'Unit of force?','a':'Newton','choices':['Joule','Watt','Newton','Pascal'],'xp':15},
+                {'q':'Speed of light?','a':'3 × 10⁸ m/s','choices':['3 × 10⁶ m/s','3 × 10⁸ m/s','3 × 10¹⁰ m/s','3 × 10⁴ m/s'],'xp':20},
+                {'q':'Which law is F = ma?','a':'Newton\'s Second Law','choices':['Newton\'s First Law','Newton\'s Second Law','Newton\'s Third Law','Law of Gravity'],'xp':20},
+                {'q':'What is the unit of electrical resistance?','a':'Ohm','choices':['Volt','Ampere','Ohm','Watt'],'xp':18},
+            ],
+        },
+    },
+    'English': {
+        'Grade 3': {
+            'Grammar': [
+                {'q':'Which sentence is correct?','a':'She and I went to the store.','choices':['Me and her went.','She and I went to the store.','Her and me went.','I and she went.'],'xp':10},
+                {'q':'What is a noun?','a':'A person, place, or thing','choices':['An action word','A describing word','A person, place, or thing','A connecting word'],'xp':10},
+                {'q':'Which word is a verb?','a':'Jump','choices':['Happy','Jump','Blue','Quickly'],'xp':10},
+                {'q':'Which is a complete sentence?','a':'The bird sang a song.','choices':['Running fast.','The bird sang a song.','Big blue sky.','Happy every day.'],'xp':12},
+                {'q':'Which word is an adjective?','a':'Bright','choices':['Run','Bright','Slowly','They'],'xp':10},
+            ],
+            'Vocabulary': [
+                {'q':'What does "ancient" mean?','a':'Very old','choices':['Very new','Very old','Very large','Very small'],'xp':10},
+                {'q':'Antonym of "happy"?','a':'Sad','choices':['Joyful','Cheerful','Sad','Excited'],'xp':10},
+                {'q':'Synonym of "big"?','a':'Large','choices':['Small','Tiny','Large','Little'],'xp':10},
+                {'q':'What does "furious" mean?','a':'Very angry','choices':['Very happy','Very sad','Very angry','Very scared'],'xp':12},
+                {'q':'Antonym of "ancient"?','a':'Modern','choices':['Old','Antique','Modern','Historic'],'xp':10},
+            ],
+        },
+        'Grade 6': {
+            'Literature': [
+                {'q':'The main character of a story is called the?','a':'Protagonist','choices':['Antagonist','Narrator','Protagonist','Setting'],'xp':15},
+                {'q':'"The wind whispered" is an example of?','a':'Personification','choices':['Simile','Metaphor','Personification','Alliteration'],'xp':18},
+                {'q':'"As brave as a lion" is a?','a':'Simile','choices':['Metaphor','Simile','Personification','Hyperbole'],'xp':15},
+                {'q':'The time and place of a story is the?','a':'Setting','choices':['Plot','Theme','Setting','Conflict'],'xp':12},
+                {'q':'A struggle between two opposing forces is called?','a':'Conflict','choices':['Theme','Plot','Conflict','Climax'],'xp':15},
+            ],
+        },
+    },
+    'History': {
+        'Grade 5': {
+            'US History': [
+                {'q':'First President of the United States?','a':'George Washington','choices':['Thomas Jefferson','George Washington','John Adams','Benjamin Franklin'],'xp':10},
+                {'q':'Year of Declaration of Independence?','a':'1776','choices':['1765','1776','1783','1789'],'xp':10},
+                {'q':'Which document ended slavery in the US?','a':'Emancipation Proclamation','choices':['Declaration of Independence','Bill of Rights','Emancipation Proclamation','Constitution'],'xp':15},
+                {'q':'Which war was fought between Northern and Southern US states?','a':'Civil War','choices':['Revolutionary War','Civil War','War of 1812','WWI'],'xp':12},
+                {'q':'Who invented the telephone?','a':'Alexander Graham Bell','choices':['Thomas Edison','Alexander Graham Bell','Nikola Tesla','Ben Franklin'],'xp':12},
+            ],
+        },
+        'Grade 8': {
+            'World History': [
+                {'q':'Which empire was largest in history by land?','a':'Mongol Empire','choices':['Roman Empire','British Empire','Mongol Empire','Ottoman Empire'],'xp':20},
+                {'q':'World War II ended in what year?','a':'1945','choices':['1943','1944','1945','1946'],'xp':15},
+                {'q':'First person to walk on the moon?','a':'Neil Armstrong','choices':['Buzz Aldrin','Neil Armstrong','Yuri Gagarin','John Glenn'],'xp':12},
+                {'q':'Ancient wonder located in Alexandria?','a':'The Lighthouse','choices':['The Colosseum','The Lighthouse','Hanging Gardens','Great Wall'],'xp':20},
+                {'q':'Which country was NOT an Axis power in WWII?','a':'France','choices':['Germany','Japan','France','Italy'],'xp':18},
+            ],
+        },
+    },
+}
 
-LIVE_GAMES = [
-    {'id':1,'sport':'NFL','home':'Kansas City Chiefs','home_abbr':'KC','away':'Buffalo Bills','away_abbr':'BUF','home_score':24,'away_score':17,'period':'Q3','clock':'4:22','win_prob':72,'stadium':'Arrowhead Stadium','hot':True},
-    {'id':2,'sport':'NBA','home':'Boston Celtics','home_abbr':'BOS','away':'Golden State Warriors','away_abbr':'GSW','home_score':87,'away_score':91,'period':'Q4','clock':'2:15','win_prob':31,'stadium':'TD Garden','hot':False},
-    {'id':3,'sport':'MLB','home':'New York Yankees','home_abbr':'NYY','away':'Los Angeles Dodgers','away_abbr':'LAD','home_score':3,'away_score':5,'period':'7th','clock':'Bot','win_prob':28,'stadium':'Yankee Stadium','hot':False},
-    {'id':4,'sport':'Soccer','home':'Manchester City','home_abbr':'MCI','away':'Real Madrid','away_abbr':'RMA','home_score':2,'away_score':2,'period':"78'",'clock':'','win_prob':35,'stadium':'Etihad Stadium','hot':True},
-    {'id':5,'sport':'NHL','home':'Colorado Avalanche','home_abbr':'COL','away':'Tampa Bay Lightning','away_abbr':'TBL','home_score':2,'away_score':1,'period':'3rd','clock':'11:30','win_prob':61,'stadium':'Ball Arena','hot':False},
+ACHIEVEMENTS = [
+    {'id':'first_answer','name':'First Step','desc':'Answer your first question','icon':'⭐','xp':50,'coins':10},
+    {'id':'streak_3','name':'On Fire','desc':'3-day learning streak','icon':'🔥','xp':100,'coins':25},
+    {'id':'streak_7','name':'Week Warrior','desc':'7-day learning streak','icon':'🗓️','xp':250,'coins':75},
+    {'id':'level_5','name':'Rising Star','desc':'Reach Level 5','icon':'🌟','xp':200,'coins':50},
+    {'id':'level_10','name':'Scholar','desc':'Reach Level 10','icon':'🎓','xp':500,'coins':150},
+    {'id':'perfect_quiz','name':'Perfect Score','desc':'Get every answer right in a session','icon':'💯','xp':150,'coins':50},
+    {'id':'boss_defeated','name':'Boss Slayer','desc':'Defeat your first boss','icon':'⚔️','xp':300,'coins':100},
+    {'id':'coins_100','name':'Coin Collector','desc':'Earn 100 coins total','icon':'💰','xp':75,'coins':0},
+    {'id':'questions_50','name':'Curious Mind','desc':'Answer 50 questions','icon':'🧠','xp':200,'coins':50},
+    {'id':'questions_100','name':'Knowledge Seeker','desc':'Answer 100 questions','icon':'📚','xp':400,'coins':100},
+    {'id':'all_subjects','name':'Renaissance Scholar','desc':'Answer questions in all 4 subjects','icon':'🌍','xp':300,'coins':75},
+    {'id':'speedster','name':'Speed Demon','desc':'Answer 5 questions without hesitating','icon':'⚡','xp':100,'coins':30},
 ]
 
-UPCOMING_GAMES = [
-    {'sport':'NFL','home':'Dallas Cowboys','home_abbr':'DAL','away':'Philadelphia Eagles','away_abbr':'PHI','time':'Today 4:25 PM ET'},
-    {'sport':'NBA','home':'Los Angeles Lakers','home_abbr':'LAL','away':'Miami Heat','away_abbr':'MIA','time':'Today 7:30 PM ET'},
-    {'sport':'Soccer','home':'Arsenal','home_abbr':'ARS','away':'Barcelona','away_abbr':'BAR','time':'Tomorrow 3:00 PM ET'},
-    {'sport':'MLB','home':'Houston Astros','home_abbr':'HOU','away':'Atlanta Braves','away_abbr':'ATL','time':'Tomorrow 7:05 PM ET'},
-    {'sport':'NHL','home':'Edmonton Oilers','home_abbr':'EDM','away':'Vegas Golden Knights','away_abbr':'VGK','time':'Tomorrow 9:00 PM ET'},
-    {'sport':'NBA','home':'Denver Nuggets','home_abbr':'DEN','away':'Oklahoma City Thunder','away_abbr':'OKC','time':'Thu 8:00 PM ET'},
-]
-
-NEWS = [
-    {'id':1,'title':'Mahomes throws 4 TDs in stunning fourth-quarter comeback','summary':'Patrick Mahomes orchestrated a 21-point rally in the final 8 minutes to defeat Buffalo 31-28 in what experts are calling the game of the decade.','sport':'NFL','time':'2h ago','breaking':True,'trending':True,'img_color':'#1e3a5f'},
-    {'id':2,'title':'LeBron James becomes first player to reach 45,000 career points','summary':'The King rewrote history once again, surpassing yet another milestone that experts said would never be reached.','sport':'NBA','time':'4h ago','breaking':False,'trending':True,'img_color':'#1e2a3f'},
-    {'id':3,'title':'Champions League Final confirmed: Real Madrid vs Bayern Munich','summary':'The stage is set for an epic final showdown as both European giants book their spots in the biggest game in club football.','sport':'Soccer','time':'6h ago','breaking':False,'trending':False,'img_color':'#1a2e1a'},
-    {'id':4,'title':'Shohei Ohtani homers in 8 straight games, shatters MLB record','summary':'The two-way superstar continues his historic 2026 season with an unprecedented hitting streak that has the sports world in disbelief.','sport':'MLB','time':'8h ago','breaking':False,'trending':True,'img_color':'#3f1a1a'},
-    {'id':5,'title':'McDavid wins 4th Hart Trophy in most dominant MVP season ever','summary':'Connor McDavid cements his legacy as the greatest player of his generation with another historic individual performance.','sport':'NHL','time':'1d ago','breaking':False,'trending':False,'img_color':'#1a1a3f'},
-    {'id':6,'title':'NBA Draft 2026: Full first-round predictions and sleeper picks','summary':'Our analysts break down every pick in the upcoming draft class and identify the five prospects most likely to surprise on Day 1.','sport':'NBA','time':'1d ago','breaking':False,'trending':False,'img_color':'#2a1a3f'},
-]
-
-STANDINGS = {
-    'NFL': [
-        {'rank':1,'team':'Kansas City Chiefs','abbr':'KC','w':13,'l':4,'pct':'.765','streak':'W5','pts_for':428,'pts_against':312},
-        {'rank':2,'team':'Buffalo Bills','abbr':'BUF','w':12,'l':5,'pct':'.706','streak':'L1','pts_for':401,'pts_against':298},
-        {'rank':3,'team':'Baltimore Ravens','abbr':'BAL','w':12,'l':5,'pct':'.706','streak':'W3','pts_for':396,'pts_against':287},
-        {'rank':4,'team':'Dallas Cowboys','abbr':'DAL','w':11,'l':6,'pct':'.647','streak':'W2','pts_for':372,'pts_against':310},
-        {'rank':5,'team':'Philadelphia Eagles','abbr':'PHI','w':10,'l':7,'pct':'.588','streak':'W1','pts_for':358,'pts_against':321},
-        {'rank':6,'team':'San Francisco 49ers','abbr':'SF','w':10,'l':7,'pct':'.588','streak':'L2','pts_for':344,'pts_against':318},
+SHOP_ITEMS = {
+    'avatars': [
+        {'id':'wizard','name':'Wizard Hat','icon':'🧙','cost':100,'rarity':'Common'},
+        {'id':'knight','name':'Knight Helm','icon':'🛡️','cost':150,'rarity':'Common'},
+        {'id':'astronaut','name':'Space Helmet','icon':'🚀','cost':250,'rarity':'Rare'},
+        {'id':'ninja','name':'Ninja Mask','icon':'🥷','cost':200,'rarity':'Rare'},
+        {'id':'crown','name':'Golden Crown','icon':'👑','cost':500,'rarity':'Epic'},
+        {'id':'dragon_wings','name':'Dragon Wings','icon':'🐉','cost':1000,'rarity':'Legendary'},
     ],
-    'NBA': [
-        {'rank':1,'team':'Boston Celtics','abbr':'BOS','w':54,'l':15,'pct':'.783','streak':'W8','pts_for':118.4,'pts_against':104.2},
-        {'rank':2,'team':'Oklahoma City Thunder','abbr':'OKC','w':52,'l':17,'pct':'.754','streak':'W4','pts_for':116.8,'pts_against':105.1},
-        {'rank':3,'team':'Denver Nuggets','abbr':'DEN','w':48,'l':21,'pct':'.696','streak':'W2','pts_for':114.2,'pts_against':108.3},
-        {'rank':4,'team':'Golden State Warriors','abbr':'GSW','w':45,'l':24,'pct':'.652','streak':'L1','pts_for':112.7,'pts_against':109.4},
-        {'rank':5,'team':'Milwaukee Bucks','abbr':'MIL','w':43,'l':26,'pct':'.623','streak':'W1','pts_for':111.9,'pts_against':110.2},
-        {'rank':6,'team':'Los Angeles Lakers','abbr':'LAL','w':40,'l':29,'pct':'.580','streak':'W3','pts_for':110.4,'pts_against':111.8},
+    'pets': [
+        {'id':'slime','name':'Slime Buddy','icon':'🟢','cost':50,'rarity':'Common'},
+        {'id':'cat','name':'Study Cat','icon':'🐱','cost':75,'rarity':'Common'},
+        {'id':'owl','name':'Wise Owl','icon':'🦉','cost':120,'rarity':'Uncommon'},
+        {'id':'dragon_egg','name':'Dragon Egg','icon':'🥚','cost':300,'rarity':'Rare'},
+        {'id':'phoenix','name':'Phoenix','icon':'🦅','cost':600,'rarity':'Epic'},
+        {'id':'unicorn','name':'Cosmic Unicorn','icon':'🦄','cost':1200,'rarity':'Legendary'},
     ],
-    'EPL': [
-        {'rank':1,'team':'Manchester City','abbr':'MCI','w':22,'l':3,'pct':'69','streak':'W4','pts_for':72,'pts_against':28},
-        {'rank':2,'team':'Arsenal','abbr':'ARS','w':21,'l':4,'pct':'66','streak':'W7','pts_for':68,'pts_against':22},
-        {'rank':3,'team':'Liverpool','abbr':'LIV','w':19,'l':6,'pct':'60','streak':'W2','pts_for':61,'pts_against':31},
-        {'rank':4,'team':'Chelsea','abbr':'CHE','w':16,'l':8,'pct':'51','streak':'L1','pts_for':54,'pts_against':39},
-        {'rank':5,'team':'Manchester United','abbr':'MUN','w':14,'l':10,'pct':'46','streak':'W1','pts_for':48,'pts_against':44},
+    'boosts': [
+        {'id':'2x_xp','name':'2× XP Boost','icon':'⚡','cost':50,'rarity':'Common'},
+        {'id':'coin_magnet','name':'Coin Magnet','icon':'🧲','cost':75,'rarity':'Common'},
+        {'id':'hint_token','name':'Hint Token','icon':'💡','cost':30,'rarity':'Common'},
+        {'id':'shield','name':'Mistake Shield','icon':'🛡️','cost':60,'rarity':'Uncommon'},
     ],
 }
 
-PLAYERS = [
-    {'id':1,'name':'Patrick Mahomes','team':'Kansas City Chiefs','pos':'QB','sport':'NFL','num':15,'stats':{'Pass Yds':'4,847','TDs':38,'INTs':10,'Rating':105.3},'trending':True,'odds':'+180','streak':'3 straight 300+ yd games'},
-    {'id':2,'name':'LeBron James','team':'Los Angeles Lakers','pos':'SF','sport':'NBA','num':23,'stats':{'PPG':25.8,'RPG':7.4,'APG':8.2,'FG%':'.512'},'trending':True,'odds':'+2200','streak':'5 straight 25+ pt games'},
-    {'id':3,'name':'Shohei Ohtani','team':'Los Angeles Dodgers','pos':'DH/SP','sport':'MLB','num':17,'stats':{'AVG':'.315','HRs':44,'RBIs':115,'ERA':'2.34'},'trending':True,'odds':'-300','streak':'8 straight games with HR'},
-    {'id':4,'name':'Connor McDavid','team':'Edmonton Oilers','pos':'C','sport':'NHL','num':97,'stats':{'Goals':52,'Assists':89,'Points':141,'+/-':'+38'},'trending':False,'odds':'-500','streak':'Hart Trophy winner'},
-    {'id':5,'name':'Erling Haaland','team':'Manchester City','pos':'ST','sport':'Soccer','num':9,'stats':{'Goals':36,'Assists':8,'Shots':142,'xG':'31.4'},'trending':True,'odds':'-200','streak':'Scored in 7 straight EPL'},
-    {'id':6,'name':'Ja Morant','team':'Memphis Grizzlies','pos':'PG','sport':'NBA','num':12,'stats':{'PPG':27.1,'RPG':5.6,'APG':8.9,'FG%':'.478'},'trending':True,'odds':'+900','streak':'Back-to-back 40pt games'},
+WORLDS = [
+    {'id':'starter','name':'Starter Village','icon':'🌿','min_level':1,'color':'#22c55e','dark':'#052e16'},
+    {'id':'crystal','name':'Crystal Caverns','icon':'💎','min_level':5,'color':'#60a5fa','dark':'#0c1a3a'},
+    {'id':'volcano','name':'Volcano Kingdom','icon':'🌋','min_level':10,'color':'#f87171','dark':'#3a0a0a'},
+    {'id':'sky','name':'Sky Fortress','icon':'☁️','min_level':15,'color':'#fbbf24','dark':'#3a2a00'},
+    {'id':'space','name':'Space Station','icon':'🚀','min_level':20,'color':'#a78bfa','dark':'#1a0a3a'},
 ]
 
-PREDICTIONS = [
-    {'game':'Cowboys vs Eagles','sport':'NFL','winner':'Dallas Cowboys','confidence':68,'score':'27-21','factor':'Cowboys 6-2 all-time at home vs PHI','time':'Today 4:25 PM'},
-    {'game':'Lakers vs Heat','sport':'NBA','winner':'Los Angeles Lakers','confidence':72,'score':'112-104','factor':'LeBron averaging 31 PPG in last 5 games','time':'Today 7:30 PM'},
-    {'game':'Arsenal vs Barcelona','sport':'Soccer','winner':'Arsenal','confidence':55,'score':'2-1','factor':'Arsenal unbeaten at home in 23 matches','time':'Tomorrow 3:00 PM'},
-    {'game':'Astros vs Braves','sport':'MLB','winner':'Atlanta Braves','confidence':61,'score':'5-3','factor':'Braves bullpen ERA 2.1 over last 10 games','time':'Tomorrow 7:05 PM'},
+BOSSES = [
+    {'id':'math_troll','name':'Math Troll','icon':'👹','sport':'Math','subject':'Math','hp':5,'reward_xp':150,'reward_coins':75,'desc':'A fearsome troll who blocks the path with number puzzles!'},
+    {'id':'science_dragon','name':'Science Dragon','icon':'🐲','sport':'Science','subject':'Science','hp':5,'reward_xp':150,'reward_coins':75,'desc':'An ancient dragon whose scales are made of periodic table elements!'},
+    {'id':'word_witch','name':'Word Witch','icon':'🧙‍♀️','sport':'English','subject':'English','hp':5,'reward_xp':150,'reward_coins':75,'desc':'A cunning witch who traps adventurers with tricky grammar spells!'},
+    {'id':'time_phantom','name':'Time Phantom','icon':'👻','sport':'History','subject':'History','hp':5,'reward_xp':150,'reward_coins':75,'desc':'A ghost who roams through the pages of history causing chaos!'},
 ]
 
-FANTASY = [
-    {'player':'Patrick Mahomes','sport':'NFL','action':'MUST START','reason':'Facing league-worst secondary. Projected 30+ pts.','color':'#10b981'},
-    {'player':'Shohei Ohtani','sport':'MLB','action':'MUST START','reason':'On 8-game HR streak. Pitching matchup is elite.','color':'#10b981'},
-    {'player':'LeBron James','sport':'NBA','action':'START','reason':'Heat allow most pts to SF. Floor of 25 pts likely.','color':'#3b82f6'},
-    {'player':'Erling Haaland','sport':'Soccer','action':'START','reason':'Facing a side he has 4 goals against in 3 games.','color':'#3b82f6'},
-    {'player':'Josh Allen','sport':'NFL','action':'SIT','reason':'35mph wind forecast. Pass volume will be limited.','color':'#ef4444'},
+DAILY_CHALLENGES = [
+    {'title':'Math Marathon','desc':'Answer 5 Math questions correctly','subject':'Math','count':5,'reward_xp':100,'reward_coins':50,'icon':'➕'},
+    {'title':'Science Explorer','desc':'Answer 5 Science questions correctly','subject':'Science','count':5,'reward_xp':100,'reward_coins':50,'icon':'🔬'},
+    {'title':'Word Master','desc':'Answer 5 English questions correctly','subject':'English','count':5,'reward_xp':100,'reward_coins':50,'icon':'📖'},
+    {'title':'History Buff','desc':'Answer 5 History questions correctly','subject':'History','count':5,'reward_xp':100,'reward_coins':50,'icon':'🏛️'},
 ]
 
-INJURIES = [
-    {'player':'Lamar Jackson','team':'Baltimore Ravens','sport':'NFL','status':'Questionable','injury':'Knee','game':'vs Browns'},
-    {'player':'Stephen Curry','team':'Golden State Warriors','sport':'NBA','status':'Day-to-Day','injury':'Ankle','game':'vs Celtics'},
-    {'player':'Aaron Judge','team':'New York Yankees','sport':'MLB','status':'IL-10','injury':'Hamstring','game':'Multiple'},
-    {'player':'Kylian Mbappé','team':'Real Madrid','sport':'Soccer','status':'Probable','injury':'Thigh','game':'vs Man City'},
-    {'player':'Nathan MacKinnon','team':'Colorado Avalanche','sport':'NHL','status':'Game-Time','injury':'Upper Body','game':'vs Lightning'},
-]
+SUBJECT_ICONS = {'Math':'➕','Science':'🔬','English':'📖','History':'🏛️'}
+SUBJECT_COLORS = {'Math':'#60a5fa','Science':'#4ade80','English':'#f472b6','History':'#fbbf24'}
 
-RECORDS = [
-    {'sport':'Athletics','record':'100m World Record','holder':'Usain Bolt','value':'9.58s','year':2009,'flag':'🇯🇲'},
-    {'sport':'NFL','record':'Most Career TDs Passing','holder':'Tom Brady','value':'649','year':2022,'flag':'🏈'},
-    {'sport':'NBA','record':'Most Career Points','holder':'LeBron James','value':'45,008','year':2026,'flag':'🏀'},
-    {'sport':'Tennis','record':'Grand Slams (Men)','holder':'Novak Djokovic','value':'24','year':2023,'flag':'🎾'},
-    {'sport':'Soccer','record':'Most International Goals','holder':'Cristiano Ronaldo','value':'133','year':2024,'flag':'⚽'},
-    {'sport':'MLB','record':'Most Career Home Runs','holder':'Barry Bonds','value':'762','year':2007,'flag':'⚾'},
-    {'sport':'NHL','record':'Most Career Points','holder':'Wayne Gretzky','value':'2,857','year':1999,'flag':'🏒'},
-    {'sport':'Swimming','record':'100m Freestyle','holder':'César Cielo','value':'46.91s','year':2009,'flag':'🏊'},
-]
+def xp_for_level(level):
+    return int(100 * (level ** 1.5))
 
-FACTS = [
-    "Michael Jordan was cut from his high school varsity basketball team as a sophomore.",
-    "Wayne Gretzky scored more assists than any other player scored total points in NHL history.",
-    "The average NFL career lasts only 3.3 years.",
-    "Roger Federer lost his first 3 French Open finals before finally winning in 2009.",
-    "Usain Bolt's top speed during his 9.58s world record was 27.8 mph (44.72 km/h).",
-    "Babe Ruth wore a cabbage leaf under his cap to stay cool, changing it every two innings.",
-    "Michael Phelps has won more Olympic gold medals (23) than most countries have ever won.",
-    "The longest tennis match in history lasted 11 hours, 5 minutes at Wimbledon 2010.",
-    "Muhammad Ali's punches were estimated at 1,000 pounds of force.",
-    "Pelé scored 1,281 goals in 1,363 appearances across his career.",
-]
+def get_level(xp):
+    level = 1
+    while xp >= xp_for_level(level + 1):
+        level += 1
+        if level > 50: break
+    return level
 
-MERCH = [
-    {'team':'Kansas City Chiefs','item':'Official Jersey','price':'$149.99','sport':'NFL','color':'#e31837'},
-    {'team':'Boston Celtics','item':'City Edition Hat','price':'$34.99','sport':'NBA','color':'#007a33'},
-    {'team':'Manchester City','item':'Home Kit 2026','price':'$89.99','sport':'Soccer','color':'#6cabdd'},
-    {'team':'New York Yankees','item':'Classic Cap','price':'$39.99','sport':'MLB','color':'#003087'},
-    {'team':'Colorado Avalanche','item':'Home Jersey','price':'$129.99','sport':'NHL','color':'#6f263d'},
-]
+def get_level_progress(xp):
+    level = get_level(xp)
+    cur = xp_for_level(level)
+    nxt = xp_for_level(level + 1)
+    pct = int(((xp - cur) / max(1, nxt - cur)) * 100)
+    return level, min(100, max(0, pct)), nxt - xp
 
 users_db = {}
 
+def default_user(username, role='student'):
+    return {
+        'username': username, 'role': role,
+        'xp': 0, 'coins': 50, 'streak': 0, 'last_login': None,
+        'badges': [], 'inventory': {'avatars':[], 'pets':[], 'boosts':[]},
+        'active_pet': None, 'active_avatar': None,
+        'questions_answered': 0, 'correct_answers': 0,
+        'bosses_defeated': [], 'achievements': [],
+        'subjects_tried': [], 'class_id': None,
+    }
+
+def get_user():
+    u = session.get('user')
+    return users_db.get(u) if u else None
+
+def save_user(user):
+    users_db[user['username']] = user
+
+def award_xp(user, amount):
+    old_level = get_level(user['xp'])
+    user['xp'] += amount
+    new_level = get_level(user['xp'])
+    if new_level > old_level:
+        user['coins'] += 100
+        return True, new_level
+    return False, new_level
+
+@app.context_processor
+def inject_base():
+    user = get_user()
+    if user:
+        lv, prog, _ = get_level_progress(user['xp'])
+        return {'level': lv, 'progress': prog}
+    return {'level': 1, 'progress': 0}
+
+def check_achievements(user):
+    new_ach = []
+    earned = set(user.get('achievements', []))
+    level = get_level(user['xp'])
+    checks = [
+        ('first_answer', user.get('questions_answered',0) >= 1),
+        ('streak_3', user.get('streak',0) >= 3),
+        ('streak_7', user.get('streak',0) >= 7),
+        ('level_5', level >= 5),
+        ('level_10', level >= 10),
+        ('coins_100', user.get('coins',0) >= 100),
+        ('questions_50', user.get('questions_answered',0) >= 50),
+        ('questions_100', user.get('questions_answered',0) >= 100),
+        ('boss_defeated', len(user.get('bosses_defeated',[])) >= 1),
+        ('all_subjects', len(set(user.get('subjects_tried',[]))) >= 4),
+    ]
+    for aid, cond in checks:
+        if cond and aid not in earned:
+            a = next((x for x in ACHIEVEMENTS if x['id'] == aid), None)
+            if a:
+                user['achievements'].append(aid)
+                user['xp'] += a['xp']
+                user['coins'] += a.get('coins', 0)
+                new_ach.append(a)
+    return new_ach
+
+# ── Routes ────────────────────────────────────────────────────────────────────
+
 @app.route('/')
 def index():
-    return render_template('index.html',
-        live=LIVE_GAMES, upcoming=UPCOMING_GAMES, news=NEWS[:4],
-        players=PLAYERS, predictions=PREDICTIONS[:3], fantasy=FANTASY[:3],
-        injuries=INJURIES, fact=random.choice(FACTS), facts=FACTS,
-        standings_nfl=STANDINGS['NFL'][:5], standings_nba=STANDINGS['NBA'][:5],
-        merch=MERCH[:3], user=session.get('user')
+    user = get_user()
+    if user:
+        return redirect(url_for('teacher_dash' if user['role'] == 'teacher' else 'dashboard'))
+    return render_template('index.html')
+
+@app.route('/dashboard')
+def dashboard():
+    user = get_user()
+    if not user: return redirect(url_for('login'))
+    level, progress, xp_needed = get_level_progress(user['xp'])
+    daily = random.choice(DAILY_CHALLENGES)
+    unlocked = [w for w in WORLDS if w['min_level'] <= level]
+    return render_template('dashboard.html',
+        user=user, level=level, progress=progress, xp_needed=xp_needed,
+        worlds=WORLDS, unlocked=unlocked, daily=daily, bosses=BOSSES,
+        subjects=QUESTIONS.keys(), icons=SUBJECT_ICONS, colors=SUBJECT_COLORS,
+        achievements=ACHIEVEMENTS, total_achievements=len(ACHIEVEMENTS)
     )
 
-@app.route('/scores')
-def scores():
-    return render_template('scores.html', live=LIVE_GAMES, upcoming=UPCOMING_GAMES, user=session.get('user'))
+@app.route('/play')
+def play():
+    user = get_user()
+    if not user: return redirect(url_for('login'))
+    subject = request.args.get('subject', 'Math')
+    grade = request.args.get('grade', 'Grade 3')
+    topic = request.args.get('topic')
+    grade_data = QUESTIONS.get(subject, {}).get(grade, {})
+    topics = list(grade_data.keys())
+    if not topic and topics: topic = topics[0]
+    questions = grade_data.get(topic, [])
+    if questions: questions = random.sample(questions, min(5, len(questions)))
+    level, progress, xp_needed = get_level_progress(user['xp'])
+    active_pet = None
+    if user.get('active_pet'):
+        for p in SHOP_ITEMS['pets']:
+            if p['id'] == user['active_pet']:
+                active_pet = p; break
+    return render_template('play.html',
+        user=user, subject=subject, grade=grade, topic=topic,
+        topics=topics, questions=questions, level=level, progress=progress,
+        grades=list(QUESTIONS.get(subject,{}).keys()),
+        subjects=list(QUESTIONS.keys()), icons=SUBJECT_ICONS,
+        colors=SUBJECT_COLORS, active_pet=active_pet
+    )
 
-@app.route('/standings')
-def standings():
-    return render_template('standings.html', standings=STANDINGS, user=session.get('user'))
+@app.route('/boss/<boss_id>')
+def boss(boss_id):
+    user = get_user()
+    if not user: return redirect(url_for('login'))
+    b = next((x for x in BOSSES if x['id'] == boss_id), None)
+    if not b: return redirect(url_for('dashboard'))
+    all_q = []
+    for grade_data in QUESTIONS.get(b['subject'], {}).values():
+        for qs in grade_data.values():
+            all_q.extend(qs)
+    battle_qs = random.sample(all_q, min(5, len(all_q)))
+    level, progress, _ = get_level_progress(user['xp'])
+    return render_template('boss.html',
+        user=user, boss=b, questions=battle_qs, level=level, progress=progress,
+        already_defeated=boss_id in user.get('bosses_defeated', [])
+    )
 
-@app.route('/news')
-def news():
-    sport = request.args.get('sport', 'all')
-    filtered = [n for n in NEWS if sport == 'all' or n['sport'] == sport]
-    return render_template('news.html', news=filtered, sport=sport, user=session.get('user'))
+@app.route('/shop')
+def shop():
+    user = get_user()
+    if not user: return redirect(url_for('login'))
+    level, progress, _ = get_level_progress(user['xp'])
+    return render_template('shop.html', user=user, shop=SHOP_ITEMS, level=level, progress=progress)
 
-@app.route('/predictions')
-def predictions():
-    return render_template('predictions.html', predictions=PREDICTIONS, fantasy=FANTASY, user=session.get('user'))
+@app.route('/leaderboard')
+def leaderboard():
+    user = get_user()
+    if not user: return redirect(url_for('login'))
+    board = []
+    for u in users_db.values():
+        if u['role'] == 'student':
+            lv, _, _ = get_level_progress(u['xp'])
+            board.append({'username':u['username'],'xp':u['xp'],'level':lv,'streak':u['streak'],'correct':u['correct_answers'],'pet':u.get('active_pet'),'avatar':u.get('active_avatar')})
+    board.sort(key=lambda x: x['xp'], reverse=True)
+    my_rank = next((i+1 for i,x in enumerate(board) if x['username']==user['username']), None)
+    level, progress, _ = get_level_progress(user['xp'])
+    return render_template('leaderboard.html', user=user, board=board[:20], my_rank=my_rank, level=level, progress=progress)
 
-@app.route('/history')
-def history():
-    return render_template('history.html', records=RECORDS, facts=FACTS, user=session.get('user'))
+@app.route('/profile')
+def profile():
+    user = get_user()
+    if not user: return redirect(url_for('login'))
+    level, progress, xp_needed = get_level_progress(user['xp'])
+    earned = [a for a in ACHIEVEMENTS if a['id'] in user.get('achievements',[])]
+    active_pet = next((p for p in SHOP_ITEMS['pets'] if p['id']==user.get('active_pet')), None)
+    active_avatar = next((a for a in SHOP_ITEMS['avatars'] if a['id']==user.get('active_avatar')), None)
+    return render_template('profile.html',
+        user=user, level=level, progress=progress, xp_needed=xp_needed,
+        earned=earned, all_ach=ACHIEVEMENTS, shop=SHOP_ITEMS,
+        active_pet=active_pet, active_avatar=active_avatar,
+        icons=SUBJECT_ICONS, colors=SUBJECT_COLORS
+    )
+
+@app.route('/teacher')
+def teacher_dash():
+    user = get_user()
+    if not user or user['role'] != 'teacher': return redirect(url_for('index'))
+    students = []
+    for u in users_db.values():
+        if u['role'] == 'student':
+            lv, _, _ = get_level_progress(u['xp'])
+            students.append({'username':u['username'],'level':lv,'xp':u['xp'],'streak':u['streak'],'questions':u['questions_answered'],'correct':u['correct_answers'],'achievements':len(u.get('achievements',[]))})
+    students.sort(key=lambda x: x['xp'], reverse=True)
+    return render_template('teacher.html', user=user, students=students)
 
 @app.route('/login', methods=['GET','POST'])
 def login():
     if request.method == 'POST':
         u = request.form.get('username','').strip()
         p = request.form.get('password','')
-        if u in users_db and users_db[u] == p:
+        if u in users_db and users_db[u].get('password') == p:
             session['user'] = u
-            return redirect(url_for('index'))
-        return render_template('auth.html', mode='login', error='Invalid username or password.', user=None)
-    return render_template('auth.html', mode='login', error=None, user=None)
+            return redirect(url_for('teacher_dash' if users_db[u]['role']=='teacher' else 'dashboard'))
+        return render_template('auth.html', mode='login', error='Invalid username or password')
+    return render_template('auth.html', mode='login', error=None)
 
 @app.route('/register', methods=['GET','POST'])
 def register():
     if request.method == 'POST':
         u = request.form.get('username','').strip()
         p = request.form.get('password','')
+        role = request.form.get('role','student')
         if not u or not p:
-            return render_template('auth.html', mode='register', error='All fields required.', user=None)
+            return render_template('auth.html', mode='register', error='All fields are required')
         if u in users_db:
-            return render_template('auth.html', mode='register', error='Username taken.', user=None)
-        users_db[u] = p
+            return render_template('auth.html', mode='register', error='Username already taken')
+        user = default_user(u, role)
+        user['password'] = p
+        users_db[u] = user
         session['user'] = u
-        return redirect(url_for('index'))
-    return render_template('auth.html', mode='register', error=None, user=None)
+        return redirect(url_for('teacher_dash' if role=='teacher' else 'dashboard'))
+    return render_template('auth.html', mode='register', error=None)
 
 @app.route('/logout')
 def logout():
     session.pop('user', None)
     return redirect(url_for('index'))
 
-@app.route('/api/scores')
-def api_scores():
-    live = []
-    for g in LIVE_GAMES:
-        game = dict(g)
-        if g['sport'] == 'NBA' and random.random() < 0.4:
-            game['home_score'] = g['home_score'] + random.randint(0,2)
-            game['away_score'] = g['away_score'] + random.randint(0,2)
-        elif g['sport'] == 'NFL' and random.random() < 0.08:
-            game['home_score'] = g['home_score'] + random.choice([0,3,6,7])
-        live.append(game)
-    return jsonify(live)
+# ── API ───────────────────────────────────────────────────────────────────────
 
-@app.route('/api/search')
-def api_search():
-    q = request.args.get('q','').lower().strip()
-    if not q or len(q) < 2:
-        return jsonify([])
-    results = []
-    for p in PLAYERS:
-        if q in p['name'].lower() or q in p['team'].lower():
-            results.append({'type':'player','name':p['name'],'sub':p['team'],'sport':p['sport']})
-    seen = set()
-    for g in LIVE_GAMES + UPCOMING_GAMES:
-        for t in [g['home'], g['away']]:
-            if q in t.lower() and t not in seen:
-                results.append({'type':'team','name':t,'sub':g['sport'],'sport':g['sport']})
-                seen.add(t)
-    return jsonify(results[:8])
+@app.route('/api/answer', methods=['POST'])
+def api_answer():
+    user = get_user()
+    if not user: return jsonify({'error':'not logged in'}), 401
+    data = request.json
+    correct = data.get('correct', False)
+    xp_gain = data.get('xp', 10)
+    subject = data.get('subject', '')
+    all_correct = data.get('all_correct', False)
+
+    user['questions_answered'] = user.get('questions_answered',0) + 1
+    if subject and subject not in user.get('subjects_tried',[]):
+        user.setdefault('subjects_tried',[]).append(subject)
+
+    coins_earned = 0
+    leveled_up = False
+    new_level = get_level(user['xp'])
+
+    if correct:
+        user['correct_answers'] = user.get('correct_answers',0) + 1
+        leveled_up, new_level = award_xp(user, xp_gain)
+        coins_earned = random.randint(5,15)
+        user['coins'] = user.get('coins',0) + coins_earned
+
+    if all_correct:
+        if 'perfect_quiz' not in user.get('achievements',[]):
+            user.setdefault('achievements',[]).append('perfect_quiz')
+            a = next((x for x in ACHIEVEMENTS if x['id']=='perfect_quiz'), None)
+            if a:
+                user['xp'] += a['xp']
+                user['coins'] += a.get('coins',0)
+
+    new_ach = check_achievements(user)
+    save_user(user)
+    level, progress, _ = get_level_progress(user['xp'])
+    return jsonify({
+        'correct':correct, 'xp_gained':xp_gain if correct else 0,
+        'coins_earned':coins_earned, 'total_xp':user['xp'],
+        'total_coins':user['coins'], 'level':level, 'progress':progress,
+        'leveled_up':leveled_up, 'new_achievements':[a['name'] for a in new_ach]
+    })
+
+@app.route('/api/boss-answer', methods=['POST'])
+def api_boss_answer():
+    user = get_user()
+    if not user: return jsonify({'error':'not logged in'}), 401
+    data = request.json
+    correct = data.get('correct', False)
+    boss_id = data.get('boss_id')
+    final = data.get('final', False)
+    all_correct = data.get('all_correct', False)
+    b = next((x for x in BOSSES if x['id']==boss_id), None)
+    if not b: return jsonify({'error':'boss not found'}), 404
+
+    if correct:
+        user['correct_answers'] = user.get('correct_answers',0) + 1
+        award_xp(user, 20)
+        user['coins'] = user.get('coins',0) + 10
+
+    result = {'correct':correct,'boss_defeated':False}
+
+    if final and all_correct and boss_id not in user.get('bosses_defeated',[]):
+        user.setdefault('bosses_defeated',[]).append(boss_id)
+        award_xp(user, b['reward_xp'])
+        user['coins'] = user.get('coins',0) + b['reward_coins']
+        result.update({'boss_defeated':True,'reward_xp':b['reward_xp'],'reward_coins':b['reward_coins']})
+
+    check_achievements(user)
+    save_user(user)
+    level, progress, _ = get_level_progress(user['xp'])
+    result.update({'level':level,'progress':progress,'total_xp':user['xp'],'total_coins':user['coins']})
+    return jsonify(result)
+
+@app.route('/api/buy', methods=['POST'])
+def api_buy():
+    user = get_user()
+    if not user: return jsonify({'error':'not logged in'}), 401
+    data = request.json
+    cat = data.get('category')
+    item_id = data.get('item_id')
+    item = next((i for i in SHOP_ITEMS.get(cat,[]) if i['id']==item_id), None)
+    if not item: return jsonify({'error':'item not found'}), 404
+    if user['coins'] < item['cost']: return jsonify({'error':'not enough coins'}), 400
+    inv = user.setdefault('inventory',{}).setdefault(cat,[])
+    if item_id in inv: return jsonify({'error':'already owned'}), 400
+    user['coins'] -= item['cost']
+    inv.append(item_id)
+    save_user(user)
+    return jsonify({'success':True,'coins':user['coins']})
+
+@app.route('/api/equip', methods=['POST'])
+def api_equip():
+    user = get_user()
+    if not user: return jsonify({'error':'not logged in'}), 401
+    data = request.json
+    t = data.get('type')
+    iid = data.get('item_id')
+    if t == 'pet': user['active_pet'] = iid
+    elif t == 'avatar': user['active_avatar'] = iid
+    save_user(user)
+    return jsonify({'success':True})
 
 if __name__ == '__main__':
     app.run(debug=True)

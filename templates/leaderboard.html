@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}Leaderboard — StudyQuest{% endblock %}
+{% block content %}
+
+<div class="dash-header">
+  <h1 class="dash-title">🏆 Leaderboard</h1>
+  {% if my_rank %}<div class="my-rank-badge">Your Rank: #{{ my_rank }}</div>{% endif %}
+</div>
+
+<!-- Top 3 Podium -->
+{% if board|length >= 3 %}
+<div class="podium">
+  <div class="podium-slot p2">
+    <div class="podium-avatar">{{ board[1].username[0]|upper }}</div>
+    <div class="podium-name">{{ board[1].username }}</div>
+    <div class="podium-level">Lv.{{ board[1].level }}</div>
+    <div class="podium-xp">{{ board[1].xp }} XP</div>
+    <div class="podium-block p2-block">2</div>
+  </div>
+  <div class="podium-slot p1">
+    <div class="podium-crown">👑</div>
+    <div class="podium-avatar podium-avatar-1">{{ board[0].username[0]|upper }}</div>
+    <div class="podium-name">{{ board[0].username }}</div>
+    <div class="podium-level">Lv.{{ board[0].level }}</div>
+    <div class="podium-xp">{{ board[0].xp }} XP</div>
+    <div class="podium-block p1-block">1</div>
+  </div>
+  <div class="podium-slot p3">
+    <div class="podium-avatar">{{ board[2].username[0]|upper }}</div>
+    <div class="podium-name">{{ board[2].username }}</div>
+    <div class="podium-level">Lv.{{ board[2].level }}</div>
+    <div class="podium-xp">{{ board[2].xp }} XP</div>
+    <div class="podium-block p3-block">3</div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Full Rankings -->
+<div class="lb-table">
+  <div class="lb-header">
+    <span>#</span><span>Player</span><span>Level</span><span>XP</span><span>Correct</span><span>Streak</span>
+  </div>
+  {% for p in board %}
+  <div class="lb-row {% if p.username == user.username %}lb-row-me{% endif %} {% if loop.index <= 3 %}lb-row-top{% endif %}">
+    <span class="lb-rank">
+      {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}{{ loop.index }}{% endif %}
+    </span>
+    <span class="lb-player">
+      <div class="lb-avatar">{{ p.username[0]|upper }}</div>
+      {{ p.username }}
+      {% if p.username == user.username %}<span class="lb-you">YOU</span>{% endif %}
+    </span>
+    <span class="lb-level">Lv.{{ p.level }}</span>
+    <span class="lb-xp">{{ p.xp }}</span>
+    <span class="lb-correct">✅ {{ p.correct }}</span>
+    <span class="lb-streak">🔥 {{ p.streak }}</span>
+  </div>
+  {% endfor %}
+  {% if not board %}
+  <div class="empty-state" style="padding:40px">
+    <div class="empty-icon">🏆</div>
+    <h3>No players yet!</h3>
+    <p>Be the first to earn XP and claim the top spot.</p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

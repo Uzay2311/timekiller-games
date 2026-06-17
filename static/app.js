@@ -1,81 +1,59 @@
-// ── Search ────────────────────────────────────────────────────────────────────
-const searchInput = document.getElementById('searchInput');
-const searchResults = document.getElementById('searchResults');
-let searchTimer;
+// ── Toast notifications ───────────────────────────────────────────────────────
+function showToast(msg, type = '') {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.transition = '.3s';
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateX(100%)';
+    setTimeout(() => toast.remove(), 300);
+  }, 3500);
+}
 
-if (searchInput) {
-  searchInput.addEventListener('input', () => {
-    clearTimeout(searchTimer);
-    const q = searchInput.value.trim();
-    if (q.length < 2) { searchResults.classList.remove('open'); return; }
-    searchTimer = setTimeout(() => fetchSearch(q), 250);
+// ── Sidebar toggle (mobile) ───────────────────────────────────────────────────
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  if (!sidebar) return;
+  sidebar.classList.toggle('open');
+  overlay.classList.toggle('open');
+}
+
+// ── Landing particle effect ───────────────────────────────────────────────────
+const particleContainer = document.getElementById('particles');
+if (particleContainer) {
+  const icons = ['⭐','🌟','✨','💫','🎯','📚','🏆','⚡','🔥','💎'];
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('div');
+    p.style.cssText = `
+      position:absolute;font-size:${Math.random()*12+8}px;
+      left:${Math.random()*100}%;top:${Math.random()*100}%;
+      opacity:${Math.random()*.15+.05};
+      animation:float1 ${Math.random()*4+4}s ease-in-out infinite;
+      animation-delay:${Math.random()*6}s;pointer-events:none;
+    `;
+    p.textContent = icons[Math.floor(Math.random()*icons.length)];
+    particleContainer.appendChild(p);
+  }
+}
+
+// ── Role picker styling ───────────────────────────────────────────────────────
+document.querySelectorAll('.role-option input').forEach(radio => {
+  radio.addEventListener('change', () => {
+    document.querySelectorAll('.role-card').forEach(c => c.style.borderColor = '');
   });
+});
 
-  document.addEventListener('click', e => {
-    if (!document.getElementById('searchWrap').contains(e.target)) {
-      searchResults.classList.remove('open');
-    }
+// ── Auto-dismiss level-up notification ───────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Smooth XP bar animation on load
+  document.querySelectorAll('.xp-fill-lg, .xp-fill-mini').forEach(bar => {
+    const w = bar.style.width;
+    bar.style.width = '0%';
+    setTimeout(() => { bar.style.width = w; }, 200);
   });
-}
-
-async function fetchSearch(q) {
-  try {
-    const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-    const data = await res.json();
-    renderSearch(data);
-  } catch (e) {}
-}
-
-function renderSearch(results) {
-  if (!results.length) { searchResults.classList.remove('open'); return; }
-  searchResults.innerHTML = results.map(r => `
-    <div class="search-result-item">
-      <div>
-        <div style="font-weight:600;font-size:.875rem;">${r.name}</div>
-        <div class="result-type">${r.type} &bull; ${r.sport}</div>
-      </div>
-    </div>
-  `).join('');
-  searchResults.classList.add('open');
-}
-
-// ── Hamburger ─────────────────────────────────────────────────────────────────
-const hamburger = document.getElementById('hamburger');
-const nav = document.getElementById('nav');
-if (hamburger && nav) {
-  hamburger.addEventListener('click', () => nav.classList.toggle('open'));
-}
-
-// ── Live Score Updates ────────────────────────────────────────────────────────
-async function refreshLiveScores() {
-  try {
-    const res = await fetch('/api/scores');
-    const games = await res.json();
-    games.forEach(g => {
-      const awayEl = document.querySelector(`[data-id="${g.id}-away"]`);
-      const homeEl = document.querySelector(`[data-id="${g.id}-home"]`);
-      if (awayEl && awayEl.textContent != g.away_score) {
-        awayEl.textContent = g.away_score;
-        flash(awayEl);
-      }
-      if (homeEl && homeEl.textContent != g.home_score) {
-        homeEl.textContent = g.home_score;
-        flash(homeEl);
-      }
-    });
-  } catch (e) {}
-}
-
-function flash(el) {
-  el.style.transition = 'none';
-  el.style.color = '#f59e0b';
-  setTimeout(() => { el.style.transition = 'color .8s'; el.style.color = ''; }, 100);
-}
-
-setInterval(refreshLiveScores, 10000);
-
-// ── Duplicate ticker for seamless loop ────────────────────────────────────────
-const ticker = document.getElementById('ticker');
-if (ticker) {
-  ticker.innerHTML += ticker.innerHTML;
-}
+});

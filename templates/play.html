@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% block title %}Study — StudyQuest{% endblock %}
+{% block content %}
+
+<!-- Selectors -->
+<div class="play-selectors">
+  <div class="sel-group">
+    <label>Subject</label>
+    <div class="sel-pills">
+      {% for s in subjects %}
+      <a href="/play?subject={{ s }}&grade={{ grade }}" class="sel-pill {% if s==subject %}active{% endif %}" style="--sc:{{ colors[s] }}">{{ icons[s] }} {{ s }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="sel-group">
+    <label>Grade</label>
+    <div class="sel-pills">
+      {% for g in grades %}
+      <a href="/play?subject={{ subject }}&grade={{ g }}" class="sel-pill {% if g==grade %}active{% endif %}">{{ g }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% if topics %}
+  <div class="sel-group">
+    <label>Topic</label>
+    <div class="sel-pills">
+      {% for t in topics %}
+      <a href="/play?subject={{ subject }}&grade={{ grade }}&topic={{ t }}" class="sel-pill {% if t==topic %}active{% endif %}">{{ t }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% if questions %}
+<!-- Quiz Arena -->
+<div class="quiz-arena" id="quizArena" data-subject="{{ subject }}">
+
+  <!-- Stats bar -->
+  <div class="quiz-stats">
+    <div class="q-stat">Question <span id="qNum">1</span>/{{ questions|length }}</div>
+    <div class="q-stat score-stat">⭐ Score: <span id="scoreDisplay">0</span></div>
+    <div class="q-stat">🪙 <span id="coinsDisplay">{{ user.coins }}</span></div>
+    <div class="q-stat">
+      <div class="xp-bar-mini"><div class="xp-fill-mini" id="xpBarMini" style="width:{{ progress }}%"></div></div>
+    </div>
+  </div>
+
+  <!-- Progress dots -->
+  <div class="q-dots" id="qDots">
+    {% for q in questions %}
+    <div class="q-dot {% if loop.first %}q-dot-active{% endif %}" id="dot-{{ loop.index0 }}"></div>
+    {% endfor %}
+  </div>
+
+  <!-- Question card -->
+  <div class="q-card" id="qCard">
+    <div class="q-subject-badge" style="background:{{ colors[subject] }}20;color:{{ colors[subject] }}">
+      {{ icons[subject] }} {{ subject }} &bull; {{ topic }}
+    </div>
+
+    {% if active_pet %}
+    <div class="pet-companion">{{ active_pet.icon }} <small>{{ active_pet.name }} is cheering you on!</small></div>
+    {% endif %}
+
+    <div class="q-text" id="qText">{{ questions[0].q }}</div>
+
+    <div class="choices-grid" id="choicesGrid">
+      {% for choice in questions[0].choices %}
+      <button class="choice-btn" data-answer="{{ choice }}" onclick="selectAnswer(this)">{{ choice }}</button>
+      {% endfor %}
+    </div>
+
+    <div class="q-feedback" id="qFeedback"></div>
+
+    <div class="q-actions">
+      <div class="combo-display" id="comboDisplay"></div>
+      <button class="btn-next" id="nextBtn" style="display:none" onclick="nextQuestion()">Next →</button>
+    </div>
+  </div>
+
+  <!-- XP gained toast area -->
+  <div class="xp-gained" id="xpGained"></div>
+</div>
+
+<!-- Results screen (hidden initially) -->
+<div class="results-screen" id="resultsScreen" style="display:none">
+  <div class="results-card">
+    <div class="results-icon" id="resultsIcon">🎉</div>
+    <h2 class="results-title" id="resultsTitle">Quest Complete!</h2>
+    <div class="results-stats" id="resultsStats"></div>
+    <div class="results-achievements" id="resultsAch"></div>
+    <div class="results-actions">
+      <button class="btn-glow" onclick="restartQuiz()">Play Again ↩</button>
+      <a href="/dashboard" class="btn-outline">Back to Base</a>
+      <a href="/boss/math_troll" class="btn-danger" id="bossBtn" style="display:none">Fight Boss! ⚔️</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = {{ questions|tojson }};
+const SUBJECT = '{{ subject }}';
+let qIdx = 0, score = 0, combo = 0, totalXP = 0, totalCoins = 0, answered = false, allCorrect = true;
+
+function selectAnswer(btn) {
+  if (answered) return;
+  answered = true;
+  const chosen = btn.dataset.answer;
+  const correct = QUESTIONS[qIdx].a;
+  const isCorrect = chosen === correct;
+  const xpGain = QUESTIONS[qIdx].xp || 10;
+
+  document.querySelectorAll('.choice-btn').forEach(b => {
+    b.disabled = true;
+    if (b.dataset.answer === correct) b.classList.add('choice-correct');
+    else if (b === btn && !isCorrect) b.classList.add('choice-wrong');
+  });
+
+  if (isCorrect) {
+    combo++;
+    score++;
+    btn.classList.add('choice-correct');
+    document.getElementById('qFeedback').innerHTML = `<span class="fb-correct">✅ Correct! +${xpGain} XP ${combo > 1 ? '🔥 ' + combo + 'x Combo!' : ''}</span>`;
+    showXPGain('+' + xpGain + ' XP');
+  } else {
+    combo = 0;
+    allCorrect = false;
+    document.getElementById('qFeedback').innerHTML = `<span class="fb-wrong">❌ Correct answer: <strong>${correct}</strong></span>`;
+  }
+
+  if (combo >= 2) {
+    document.getElementById('comboDisplay').textContent = '🔥 ' + combo + 'x Combo!';
+  } else {
+    document.getElementById('comboDisplay').textContent = '';
+  }
+
+  document.getElementById('scoreDisplay').textContent = score;
+  document.getElementById('nextBtn').style.display = 'inline-block';
+
+  // Report to server
+  const isLast = qIdx === QUESTIONS.length - 1;
+  fetch('/api/answer', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({correct: isCorrect, xp: xpGain, subject: SUBJECT, all_correct: allCorrect && isLast})
+  }).then(r => r.json()).then(d => {
+    totalXP += d.xp_gained || 0;
+    totalCoins += d.coins_earned || 0;
+    document.getElementById('coinsDisplay').textContent = d.total_coins;
+    document.getElementById('xpBarMini').style.width = d.progress + '%';
+    if (d.leveled_up) showToast('🎉 Level Up! You are now Level ' + d.level + '!', 'gold');
+    if (d.new_achievements && d.new_achievements.length) {
+      d.new_achievements.forEach(a => showToast('🏅 Achievement Unlocked: ' + a, 'purple'));
+    }
+    if (isLast) setTimeout(showResults, 600);
+  });
+}
+
+function nextQuestion() {
+  document.getElementById('dot-' + qIdx).classList.add('q-dot-done');
+  qIdx++;
+  if (qIdx >= QUESTIONS.length) { showResults(); return; }
+  answered = false;
+  document.getElementById('nextBtn').style.display = 'none';
+  document.getElementById('qFeedback').innerHTML = '';
+  document.getElementById('qText').textContent = QUESTIONS[qIdx].q;
+  document.getElementById('qNum').textContent = qIdx + 1;
+
+  const grid = document.getElementById('choicesGrid');
+  grid.innerHTML = QUESTIONS[qIdx].choices.map(c =>
+    `<button class="choice-btn" data-answer="${c}" onclick="selectAnswer(this)">${c}</button>`
+  ).join('');
+
+  document.querySelectorAll('.q-dot').forEach((d,i) => {
+    d.classList.remove('q-dot-active');
+    if (i === qIdx) d.classList.add('q-dot-active');
+  });
+
+  document.getElementById('qCard').classList.add('q-slide-in');
+  setTimeout(() => document.getElementById('qCard').classList.remove('q-slide-in'), 400);
+}
+
+function showResults() {
+  document.getElementById('quizArena').style.display = 'none';
+  document.getElementById('resultsScreen').style.display = 'flex';
+  const pct = Math.round((score / QUESTIONS.length) * 100);
+  document.getElementById('resultsIcon').textContent = pct === 100 ? '💯' : pct >= 60 ? '🎉' : '💪';
+  document.getElementById('resultsTitle').textContent = pct === 100 ? 'Perfect Score!' : pct >= 60 ? 'Great Work!' : 'Keep Practicing!';
+  document.getElementById('resultsStats').innerHTML = `
+    <div class="res-stat"><div class="res-val">${score}/${QUESTIONS.length}</div><div class="res-key">Correct</div></div>
+    <div class="res-stat"><div class="res-val">+${totalXP}</div><div class="res-key">XP Earned</div></div>
+    <div class="res-stat"><div class="res-val">+${totalCoins}</div><div class="res-key">Coins</div></div>
+    <div class="res-stat"><div class="res-val">${pct}%</div><div class="res-key">Score</div></div>
+  `;
+  if (pct >= 80) document.getElementById('bossBtn').style.display = 'inline-block';
+}
+
+function restartQuiz() {
+  qIdx = 0; score = 0; combo = 0; totalXP = 0; totalCoins = 0; answered = false; allCorrect = true;
+  document.getElementById('resultsScreen').style.display = 'none';
+  document.getElementById('quizArena').style.display = 'block';
+  document.getElementById('qNum').textContent = '1';
+  document.getElementById('scoreDisplay').textContent = '0';
+  document.getElementById('qText').textContent = QUESTIONS[0].q;
+  document.getElementById('choicesGrid').innerHTML = QUESTIONS[0].choices.map(c =>
+    `<button class="choice-btn" data-answer="${c}" onclick="selectAnswer(this)">${c}</button>`
+  ).join('');
+  document.getElementById('qFeedback').innerHTML = '';
+  document.getElementById('nextBtn').style.display = 'none';
+  document.querySelectorAll('.q-dot').forEach((d,i) => {
+    d.className = 'q-dot' + (i === 0 ? ' q-dot-active' : '');
+  });
+}
+
+function showXPGain(text) {
+  const el = document.getElementById('xpGained');
+  el.textContent = text;
+  el.classList.add('xp-pop');
+  setTimeout(() => el.classList.remove('xp-pop'), 1000);
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  const btns = document.querySelectorAll('.choice-btn:not(:disabled)');
+  if (e.key >= '1' && e.key <= '4') btns[parseInt(e.key)-1]?.click();
+  if (e.key === 'Enter') document.getElementById('nextBtn')?.click();
+});
+</script>
+
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">📚</div>
+  <h3>No questions yet for this topic</h3>
+  <p>Try selecting a different grade or topic above.</p>
+</div>
+{% endif %}
+
+{% endblock %}

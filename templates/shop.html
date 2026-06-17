@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Shop — StudyQuest{% endblock %}
+{% block content %}
+
+<div class="shop-header">
+  <h1 class="dash-title">🛒 Shop</h1>
+  <div class="coins-display">🪙 <span id="coinsCount">{{ user.coins }}</span> coins</div>
+</div>
+
+<div class="shop-tabs" id="shopTabs">
+  <button class="stab active" onclick="showTab('pets')">🐾 Pets</button>
+  <button class="stab" onclick="showTab('avatars')">🧙 Avatars</button>
+  <button class="stab" onclick="showTab('boosts')">⚡ Boosts</button>
+</div>
+
+{% for cat, items in shop.items() %}
+<div class="shop-section" id="tab-{{ cat }}" style="display:{% if cat=='pets' %}grid{% else %}none{% endif %}">
+  {% for item in items %}
+  {% set owned = item.id in user.inventory.get(cat, []) %}
+  {% set is_active = (cat=='pets' and user.active_pet==item.id) or (cat=='avatars' and user.active_avatar==item.id) %}
+  <div class="shop-item rarity-{{ item.rarity|lower }}">
+    <div class="item-rarity-badge">{{ item.rarity }}</div>
+    <div class="item-icon">{{ item.icon }}</div>
+    <div class="item-name">{{ item.name }}</div>
+    <div class="item-cost">🪙 {{ item.cost }}</div>
+    {% if is_active %}
+    <button class="btn-equipped" disabled>✓ Equipped</button>
+    {% elif owned %}
+    <button class="btn-equip" onclick="equipItem('{{ cat }}', '{{ item.id }}', this)">Equip</button>
+    {% else %}
+    <button class="btn-buy" onclick="buyItem('{{ cat }}','{{ item.id }}',{{ item.cost }},this)" {% if user.coins < item.cost %}disabled title="Not enough coins"{% endif %}>
+      {% if user.coins >= item.cost %}Buy{% else %}🔒 {{ item.cost }} coins{% endif %}
+    </button>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+<script>
+function showTab(cat) {
+  document.querySelectorAll('.shop-section').forEach(s => s.style.display = 'none');
+  document.querySelectorAll('.stab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + cat).style.display = 'grid';
+  event.target.classList.add('active');
+}
+
+async function buyItem(cat, id, cost, btn) {
+  const res = await fetch('/api/buy', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({category: cat, item_id: id})
+  });
+  const d = await res.json();
+  if (d.success) {
+    document.getElementById('coinsCount').textContent = d.coins;
+    btn.textContent = 'Equip';
+    btn.className = 'btn-equip';
+    btn.onclick = () => equipItem(cat, id, btn);
+    showToast('✅ Purchased! ' + cost + ' coins spent.', 'green');
+  } else {
+    showToast('❌ ' + (d.error || 'Purchase failed'), 'red');
+  }
+}
+
+async function equipItem(cat, id, btn) {
+  const type = cat === 'pets' ? 'pet' : 'avatar';
+  const res = await fetch('/api/equip', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({type, item_id: id})
+  });
+  const d = await res.json();
+  if (d.success) {
+    document.querySelectorAll(`#tab-${cat} .btn-equip, #tab-${cat} .btn-equipped`).forEach(b => {
+      b.textContent = 'Equip'; b.className = 'btn-equip';
+    });
+    btn.textContent = '✓ Equipped';
+    btn.className = 'btn-equipped';
+    btn.disabled = true;
+    showToast('✅ Equipped!', 'green');
+  }
+}
+</script>
+{% endblock %}
